@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>선생님 비밀번호 해시 만들기</title>
+<style>
+  body{font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f3f6f9;color:#14263b;margin:0;padding:32px 16px;}
+  main{max-width:520px;margin:0 auto;background:#fff;border-radius:16px;padding:28px;box-shadow:0 6px 24px rgba(20,38,59,.08);}
+  h1{font-size:20px;margin:0 0 8px;}
+  p{font-size:14px;line-height:1.6;color:#4b5f70;margin:0 0 16px;}
+  label{display:block;font-size:13px;font-weight:700;margin-bottom:6px;}
+  input[type=password],input[type=text]{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:1.5px solid #c9d5de;border-radius:10px;}
+  .row{display:flex;gap:8px;align-items:center;margin:8px 0 16px;font-size:13px;color:#4b5f70;}
+  button{font-size:14px;font-weight:700;padding:10px 16px;border:0;border-radius:10px;background:#1a95b0;color:#fff;cursor:pointer;}
+  button.sub{background:#e6edf2;color:#14263b;}
+  output{display:block;word-break:break-all;font-family:Consolas,monospace;font-size:13px;background:#f3f6f9;border-radius:10px;padding:12px;margin:12px 0;min-height:20px;}
+  .warn{color:#c0392b;font-size:13px;min-height:18px;margin:0 0 8px;}
+</style>
+</head>
+<body>
+<main>
+  <h1>선생님 비밀번호 해시 만들기</h1>
+  <p>새 비밀번호를 입력하면 <b>해시</b>(알아볼 수 없게 변환한 값)가 만들어집니다.
+     이 값을 <code>index.html</code>의 <code>TEACHER_PW_HASH</code> 자리에 넣으면 비밀번호가 바뀝니다.
+     입력한 비밀번호는 이 브라우저 밖으로 전송되지 않습니다.</p>
+
+  <label for="pw">새 비밀번호</label>
+  <input id="pw" type="password" autocomplete="new-password" placeholder="8자 이상, 숫자와 글자를 섞어 주세요" />
+  <div class="row"><input id="show" type="checkbox" /><label for="show" style="margin:0;font-weight:400">비밀번호 보이기</label></div>
+  <p class="warn" id="warn"></p>
+  <button id="make">해시 만들기</button>
+
+  <output id="out" aria-live="polite"></output>
+  <button id="copy" class="sub" disabled>해시 복사</button>
+</main>
+<script>
+(function(){
+  "use strict";
+  // index.html 의 TEACHER_PW_SALT 와 같은 값이어야 합니다.
+  const SALT = "aivjyp-museum:";
+  const pw = document.getElementById('pw'), out = document.getElementById('out'),
+        warn = document.getElementById('warn'), copy = document.getElementById('copy');
+  async function sha256Hex(str){
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+  }
+  document.getElementById('show').addEventListener('change', e => { pw.type = e.target.checked ? 'text' : 'password'; });
+  async function make(){
+    const v = pw.value;
+    if(!v){ warn.textContent = '비밀번호를 입력해 주세요.'; out.textContent = ''; copy.disabled = true; return; }
+    warn.textContent = v.length < 8 ? '8자보다 짧으면 쉽게 뚫릴 수 있어요. 더 길게 정하는 것을 권합니다.' : '';
+    try{ out.textContent = await sha256Hex(SALT + v); copy.disabled = false; }
+    catch(e){ warn.textContent = '이 브라우저에서는 해시를 만들 수 없어요. 크롬이나 엣지에서 다시 열어 주세요.'; }
+  }
+  document.getElementById('make').addEventListener('click', make);
+  pw.addEventListener('keydown', e => { if(e.key === 'Enter') make(); });
+  copy.addEventListener('click', async () => {
+    try{ await navigator.clipboard.writeText(out.textContent); copy.textContent = '복사됨'; setTimeout(() => copy.textContent = '해시 복사', 1500); }
+    catch(e){ warn.textContent = '복사가 안 되면 위 값을 직접 드래그해서 복사해 주세요.'; }
+  });
+})();
+</script>
+</body>
+</html>

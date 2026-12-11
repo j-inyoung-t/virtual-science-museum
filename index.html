@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet" />
+<title>AIV&amp;JYP 가상 과학관</title>
+<style>
+  @font-face{font-family:'Dongle';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/Dongle-Bold.woff) format('woff');}
+  :root{
+    --ink:#0c1a2b; --slate:#14263b; --slate-2:#1c3550;
+    --teal:#23b8d1; --teal-2:#1a95b0; --amber:#ffc247;
+    --paper:#eef3f6; --paper-2:#f8fafb; --line:#cdd7de; --muted:#7c8b98;
+    --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+    --display:"Dongle","Apple SD Gothic Neo",sans-serif;
+    --label:"Gowun Dodum","Apple SD Gothic Neo",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;overflow:hidden;background:#b7c6d1;}
+  body{font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",-apple-system,system-ui,sans-serif;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  #app{position:fixed;inset:0;}
+  canvas{display:block;cursor:grab;}
+
+  /* 상단 명패 — 표본 라벨 스타일 */
+  #plaque{position:fixed;top:16px;left:50%;transform:translateX(-50%);text-align:center;z-index:5;pointer-events:none;
+    background:rgba(12,26,43,.82);backdrop-filter:blur(7px);padding:9px 26px 11px;border-radius:3px;
+    border-top:3px solid var(--teal);box-shadow:0 10px 34px rgba(6,16,28,.4);}
+  #plaque .eyebrow{font-family:var(--label);font-size:11px;letter-spacing:.22em;color:var(--teal);font-weight:700;margin-bottom:5px;}
+  #plaque .name{font-family:var(--display);font-weight:700;font-size:27px;letter-spacing:.01em;color:#fff;line-height:1;}
+
+  #hint{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;
+    font-family:var(--label);font-size:12px;letter-spacing:.02em;color:#dbe6ee;background:rgba(12,26,43,.72);backdrop-filter:blur(6px);
+    padding:7px 16px;border-radius:20px;box-shadow:0 4px 16px rgba(6,16,28,.3);}
+
+  #slotLabel{position:fixed;top:calc(50% + 26px);left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;opacity:0;transition:opacity .15s;
+    font-size:12px;font-weight:700;color:#08202b;background:rgba(35,184,209,.96);padding:6px 14px;border-radius:16px;white-space:nowrap;box-shadow:0 4px 14px rgba(6,16,28,.35);}
+
+  /* 입장 화면 */
+  #enter{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(130% 120% at 50% 22%, #14324a 0%, #0e2035 52%, #081625 100%);text-align:center;padding:24px;overflow:auto;}
+  #enter::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:linear-gradient(rgba(35,184,209,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(35,184,209,.09) 1px,transparent 1px);
+    background-size:44px 44px;mask-image:radial-gradient(120% 90% at 50% 30%,#000 40%,transparent 82%);
+    -webkit-mask-image:radial-gradient(120% 90% at 50% 30%,#000 40%,transparent 82%);}
+  #enter>*{position:relative;}
+  #enter .kicker{font-family:var(--label);font-size:11px;letter-spacing:.28em;color:var(--teal);font-weight:700;margin-bottom:16px;}
+  #enter h1{font-family:var(--display);font-weight:700;font-size:clamp(34px,8.5vw,60px);color:#fff;letter-spacing:.005em;line-height:1.05;}
+  #enter .lede{margin-top:14px;font-size:14px;color:#b7c8d5;max-width:460px;line-height:1.65;}
+  #enter .tagline{margin-top:12px;font-family:var(--label);font-size:13px;letter-spacing:.03em;color:#a8c6d8;line-height:1.7;max-width:480px;}
+  #enter .tagline b{color:var(--teal);font-weight:700;}
+  .zones{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:26px;max-width:520px;}
+  .zone-chip{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+    border-radius:100px;padding:8px 15px 8px 11px;}
+  .zone-chip .dot{width:10px;height:10px;border-radius:50%;box-shadow:0 0 10px currentColor;}
+  .zone-chip .zk{font-size:13px;font-weight:700;color:#e7eff5;letter-spacing:.02em;}
+  #enter button.go{margin-top:0;pointer-events:auto;cursor:pointer;font-family:inherit;font-size:16px;font-weight:800;letter-spacing:.06em;
+    color:#08202b;background:var(--teal);border:none;padding:15px 48px;border-radius:3px;border-bottom:3px solid var(--teal-2);
+    box-shadow:0 12px 34px rgba(35,184,209,.35);transition:transform .12s ease, box-shadow .12s ease;}
+  #enter button.go:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(35,184,209,.45);}
+  #enter button.go:active{transform:translateY(0);}
+  #enter button.go:focus-visible{outline:3px solid #fff;outline-offset:3px;}
+  #enter .sub{margin-top:20px;font-family:var(--mono);font-size:11px;color:#8fa6b6;letter-spacing:.02em;line-height:1.7;}
+
+  /* 모바일 조이스틱 */
+  #stick{position:fixed;left:26px;bottom:26px;width:120px;height:120px;z-index:6;border-radius:50%;
+    background:rgba(35,184,209,.12);border:2px solid rgba(35,184,209,.5);display:none;touch-action:none;pointer-events:none;opacity:.55;}
+  #stick.active{opacity:.95;}
+  #stick .thumb{position:absolute;top:50%;left:50%;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%;
+    background:rgba(35,184,209,.9);box-shadow:0 4px 14px rgba(6,16,28,.4);}
+  .touch #stick{display:block;}
+  .touch #hint{bottom:auto;top:66px;}
+  .touch canvas{cursor:default;}
+
+  /* 도구 버튼 */
+  #tools{position:fixed;top:16px;right:16px;z-index:8;}
+  #toolsBtn{pointer-events:auto;cursor:pointer;width:40px;height:40px;border-radius:50%;border:none;
+    background:rgba(12,26,43,.85);color:#cfe6ec;font-size:18px;box-shadow:0 4px 14px rgba(6,16,28,.3);transition:background .15s,color .15s;}
+  #toolsBtn.on{background:var(--teal);color:#08202b;}
+  #toolsMenu{position:absolute;top:48px;right:0;background:var(--paper);border-radius:8px;padding:6px;min-width:196px;
+    box-shadow:0 14px 40px rgba(6,16,28,.35);display:none;}
+  #toolsMenu.open{display:block;}
+  #toolsMenu button{display:block;width:100%;text-align:left;background:none;border:none;font-family:inherit;font-size:13px;color:var(--slate);
+    padding:10px 12px;border-radius:5px;cursor:pointer;}
+  #toolsMenu button:hover{background:rgba(35,184,209,.14);}
+  #toolsMenu .sep{height:1px;background:var(--line);margin:4px 2px;}
+  #toolsMenu .danger{color:#d05656;}
+  #toolsMenu .tag{font-family:var(--label);font-size:11px;color:var(--muted);padding:6px 12px 3px;letter-spacing:.1em;}
+
+  /* 모달 */
+  #modal,#exportModal,#teacherModal,#deleteModal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
+    background:rgba(8,18,30,.62);backdrop-filter:blur(5px);padding:18px;}
+  #modal.open,#exportModal.open,#teacherModal.open,#deleteModal.open{display:flex;}
+  #exportModal{z-index:22;} #teacherModal{z-index:24;} #deleteModal{z-index:26;}
+  .card{width:min(460px,100%);max-height:90vh;overflow:auto;background:var(--paper);border-radius:8px;
+    border-top:4px solid var(--teal);box-shadow:0 26px 74px rgba(4,12,22,.55);padding:22px;}
+  .card .ey{font-family:var(--label);font-size:11px;letter-spacing:.2em;color:var(--teal-2);font-weight:700;margin-bottom:8px;}
+  .card h2{font-family:var(--display);font-weight:700;font-size:28px;color:var(--slate);line-height:1.15;word-break:break-word;}
+  .card .by{margin-top:6px;font-size:13px;color:var(--teal-2);font-weight:700;}
+  .card .desc{margin-top:12px;font-size:14px;color:#33475a;line-height:1.7;white-space:pre-wrap;word-break:break-word;}
+  .card img.show{width:100%;border-radius:5px;margin-top:4px;background:#dbe4ea;display:block;}
+  .card p.note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:4px;}
+  .field{margin-top:14px;}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--slate);margin-bottom:5px;letter-spacing:.02em;}
+  .field input[type=text], .field input[type=password], .field textarea{width:100%;font-family:inherit;font-size:14px;color:var(--slate);
+    background:#fff;border:1.5px solid var(--line);border-radius:5px;padding:10px 12px;outline:none;}
+  .field input:focus, .field textarea:focus{border-color:var(--teal);}
+  .field textarea{resize:vertical;min-height:74px;}
+  .drop{border:1.5px dashed #b9c4cd;border-radius:6px;padding:16px;text-align:center;color:var(--muted);font-size:13px;cursor:pointer;background:var(--paper-2);}
+  .drop:hover{border-color:var(--teal);color:var(--teal-2);}
+  .preview{width:100%;border-radius:5px;margin-top:8px;display:none;}
+  #exportText{width:100%;height:190px;font-family:var(--mono);font-size:11px;color:#333;
+    background:#fff;border:1.5px solid var(--line);border-radius:5px;padding:10px;resize:vertical;margin-top:6px;}
+  .row{display:flex;gap:8px;margin-top:20px;}
+  .row button{flex:1;font-family:inherit;font-size:14px;font-weight:800;letter-spacing:.03em;padding:12px;border-radius:4px;cursor:pointer;border:none;}
+  .btn-primary{color:#08202b;background:var(--teal);border-bottom:3px solid var(--teal-2);}
+  .btn-primary:hover{background:#31c4dc;}
+  .btn-ghost{color:var(--slate);background:transparent;border:1.5px solid var(--line);}
+  .btn-ghost:hover{background:#e2e9ee;}
+  .btn-danger{color:#fff;background:#d05656;border-bottom:3px solid #a93f3f;}
+  .btn-danger:hover{background:#dc6161;}
+  .goRow{margin-top:32px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;position:relative;}
+  #enter button.go span{display:block;font-size:12px;font-weight:400;letter-spacing:.04em;opacity:.8;margin-top:3px;font-family:var(--label);}
+  #enter button.go#go1{background:#23b8d1;border-bottom-color:#1a95b0;}
+  #enter button.go.g2{background:#ffd166;border-bottom-color:#e0b04a;box-shadow:0 12px 34px rgba(255,209,102,.3);}
+  #enter button.go.g2:hover{box-shadow:0 16px 40px rgba(255,209,102,.45);}
+  #homeBtn{position:fixed;top:16px;left:16px;z-index:8;cursor:pointer;border:none;width:40px;height:40px;border-radius:50%;font-size:17px;line-height:1;color:#dbe6ee;background:rgba(12,26,43,.85);box-shadow:0 4px 14px rgba(6,16,28,.3);}
+  #switchRoom{position:fixed;top:16px;left:64px;z-index:8;cursor:pointer;border:none;font-family:var(--label);font-size:12px;font-weight:700;letter-spacing:.02em;color:#dbe6ee;background:rgba(12,26,43,.85);padding:11px 14px;border-radius:20px;box-shadow:0 4px 14px rgba(6,16,28,.3);}
+  /* ── 전시관 2: 화사한 노랑·분홍 테마 ── */
+  body.room2{--teal:#ff77a9;--teal-2:#e75c92;--paper:#fdf3f5;--paper-2:#fff8fa;--line:#eed3db;--slate:#4a2c3a;--slate-2:#5d3a4a;--muted:#a5808d;}
+  body.room2 #plaque{background:rgba(74,32,48,.86);border-top-color:#ffd166;}
+  body.room2 #plaque .eyebrow{color:#ffd166;}
+  body.room2 #hint{background:rgba(74,32,48,.75);}
+  body.room2 #switchRoom{background:rgba(74,32,48,.86);}
+  body.room2 #homeBtn{background:rgba(74,32,48,.86);}
+  body.room2 #enter .tagline{color:#ffd9e6;}
+  body.room2 #enter .tagline b{color:#ffe08a;}
+  body.room2 #toolsBtn{background:rgba(74,32,48,.86);}
+  body.room2 #toolsBtn.on{background:#ffd166;color:#4a2c3a;}
+  body.room2 #slotLabel{background:rgba(255,143,171,.96);color:#4a2c3a;}
+  body.room2 #enter{background:radial-gradient(130% 120% at 50% 22%, #ff9db9 0%, #ef6f9b 52%, #c9527f 100%);}
+  body.room2 #enter::before{background-image:linear-gradient(rgba(255,255,255,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.22) 1px,transparent 1px);}
+  body.room2 #enter .kicker{color:#ffe08a;}
+  body.room2 #enter .lede{color:#ffe4ee;}
+  body.room2 #enter .sub{color:#ffd7e4;}
+  body.room2 #stick{background:rgba(255,143,171,.15);border-color:rgba(255,143,171,.55);}
+  body.room2 #stick .thumb{background:rgba(255,143,171,.9);}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="plaque">
+    <div class="eyebrow">AIV&amp;JYP · VIRTUAL SCIENCE MUSEUM</div>
+    <div class="name">AIV&amp;JYP 가상 과학관</div>
+  </div>
+
+  <div id="slotLabel"></div>
+  <div id="hint"></div>
+  <div id="stick"><div class="thumb"></div></div>
+
+  <div id="tools">
+    <button id="toolsBtn" title="선생님 도구">⋯</button>
+    <div id="toolsMenu">
+      <div class="tag">TEACHER TOOLS</div>
+      <button data-act="export">전시 내보내기 (JSON)</button>
+      <button data-act="import">전시 불러오기</button>
+      <div class="sep"></div>
+      <button data-act="clear" class="danger">전체 비우기</button>
+      <div class="sep"></div>
+      <button data-act="logout">선생님 모드 종료</button>
+      <div style="font-size:11px;color:#8a97a3;padding:6px 12px;line-height:1.5;" id="storeInfo"></div>
+    </div>
+  </div>
+  <button id="homeBtn" title="처음 화면으로">🏠</button>
+  <button id="switchRoom"></button>
+  <input id="importFile" type="file" accept="application/json" class="hidden" />
+
+  <!-- 게시 / 보기 -->
+  <div id="modal">
+    <div class="card">
+      <div id="viewPane" class="hidden">
+        <div class="ey" id="vSlot">전시 슬롯</div>
+        <img id="vImg" class="show hidden" alt="" />
+        <h2 id="vTitle"></h2>
+        <div class="by" id="vBy"></div>
+        <div class="desc" id="vDesc"></div>
+        <div class="row">
+          <button class="btn-ghost" data-act="close">닫기</button>
+          <button class="btn-ghost" data-act="edit">수정</button>
+          <button class="btn-danger hidden" id="vDelete" data-act="delete">삭제</button>
+        </div>
+      </div>
+      <div id="editPane" class="hidden">
+        <div class="ey" id="eSlot">전시 게시</div>
+        <div class="field"><label>제목</label><input id="eTitle" type="text" maxlength="40" placeholder="예: 대류에 따른 날씨 변화 관찰" /></div>
+        <div class="field"><label>작성자</label><input id="eBy" type="text" maxlength="20" placeholder="이름 또는 모둠명" /></div>
+        <div class="field"><label>설명</label><textarea id="eDesc" maxlength="400" placeholder="어떤 단원의, 무엇을, 어떻게 탐구했는지 적어 주세요."></textarea></div>
+        <div class="field"><label>삭제 비밀번호 <span style="color:var(--muted);font-weight:400">(선택)</span></label><input id="ePw" type="text" maxlength="20" placeholder="설정하면 이 비번으로 직접 삭제할 수 있어요" /></div>
+        <div class="field"><label>이미지</label>
+          <div class="drop" id="eDrop">사진을 선택하거나 여기를 눌러 업로드</div>
+          <img id="ePreview" class="preview" alt="" />
+          <input id="eFile" type="file" accept="image/*" class="hidden" />
+        </div>
+        <div class="row">
+          <button class="btn-ghost" data-act="cancel">취소</button>
+          <button class="btn-primary" data-act="save">게시하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 내보내기 -->
+  <div id="exportModal">
+    <div class="card">
+      <div class="ey">EXPORT</div>
+      <h2>전시 데이터 (JSON)</h2>
+      <p class="note">아래 내용을 복사해 두면 다른 기기에서 “전시 불러오기”로 되살릴 수 있어요.</p>
+      <textarea id="exportText" readonly></textarea>
+      <div class="row">
+        <button class="btn-ghost" data-act="x-close">닫기</button>
+        <button class="btn-ghost" data-act="x-file">파일로 저장</button>
+        <button class="btn-primary" data-act="x-copy">복사하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 선생님 모드 -->
+  <div id="teacherModal">
+    <div class="card">
+      <div class="ey">TEACHER ACCESS</div>
+      <h2>선생님 모드</h2>
+      <p class="note">전시물 삭제와 관리 도구는 선생님만 사용할 수 있어요. 비밀번호를 입력하세요.</p>
+      <div class="field"><label>비밀번호</label><input id="tPass" type="password" placeholder="비밀번호 입력" autocomplete="off" /></div>
+      <div class="row">
+        <button class="btn-ghost" data-act="t-cancel">취소</button>
+        <button class="btn-primary" data-act="t-ok">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 삭제 -->
+  <div id="deleteModal">
+    <div class="card">
+      <div class="ey">DELETE</div>
+      <h2>전시물 삭제</h2>
+      <p class="note" id="delNote">이 전시물의 삭제 비밀번호를 입력하세요.</p>
+      <div class="field" id="delField"><label>비밀번호</label><input id="dPass" type="password" placeholder="게시할 때 정한 비밀번호" autocomplete="off" /></div>
+      <div class="row">
+        <button class="btn-ghost" data-act="d-cancel">취소</button>
+        <button class="btn-danger" id="dOk" data-act="d-ok">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="enter">
+    <div class="kicker">AIV&amp;JYP SCIENCE MUSEUM</div>
+    <h1>AIV&amp;JYP 가상 과학관</h1>
+    <p class="tagline">나만의 <b>V.I.B.E</b>를 더한(+) AI 융합 탐구 프로젝트로 <b>SENSE</b> 있는 과학 큐레이터 기르기</p>
+    <p class="lede">중3 과학 네 단원을 주제로 한 3D 전시관이에요.<br/>전시관 1은 학생 산출물, 전시관 2는 수업 자료 전시실입니다.</p>
+    <div class="zones" id="enterZones"></div>
+    <div class="goRow">
+      <button class="go" id="go1">전시관 1<span>학생 산출물 전시</span></button>
+      <button class="go g2" id="go2">전시관 2<span>수업 자료 전시</span></button>
+    </div>
+    <div class="sub" id="enterSub"></div>
+  </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ══════════════════════════════════════════════════════════════
+     설정 — 여기만 바꾸면 됩니다
+     ────────────────────────────────────────────────────────────
+     · Supabase 공유 저장소를 쓰려면 아래 두 값을 채우세요.
+       (Supabase 프로젝트 > Project Settings > API 에서 확인)
+       비워두면 이 브라우저에만 저장(localStorage)됩니다.
+     · 선생님 비밀번호(해시)는 삭제·관리 도구 잠금에 쓰입니다.
+     ══════════════════════════════════════════════════════════════ */
+  const SUPABASE_URL      = "https://rsihpqzjhzmgfnbaizdk.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_9ON1rqTw8osdyutZ8Yyf4A_3Y8rZVx7";  // Supabase publishable key
+  // 선생님 비밀번호는 그대로 적지 않고, 해시(알아볼 수 없게 변환한 값)만 둡니다.
+  // 바꾸는 방법: tools/make-hash.html 을 열어 새 비밀번호의 해시를 만든 뒤 아래 값을 교체하세요.
+  const TEACHER_PW_SALT   = "aivjyp-museum:";
+  const TEACHER_PW_HASH   = "7e0d3438b07ef1802ff789d694a3c363c3b87ce4f21012e12a3aca6e4aaacd7c";
+
+  // ── 전시관 선택 (1: 학생 산출물 / 2: 수업 자료) ──
+  const _h=(location.hash||'').toLowerCase();
+  const ROOM = _h.indexOf('hall2')>=0 ? 2 : 1;
+  const AUTO_ENTER = _h.indexOf('go')>=0;
+  const SLOT_OFFSET = ROOM===2 ? 100 : 0;   // 2실은 저장 슬롯 101~ 사용 (같은 테이블에서 분리)
+  const THEME = ROOM===2 ? {
+    name:'전시관 2', file:'전시관2', hallEn:'HALL 2',
+    bg:0xfbe3d6, floor:0xe3c3b6, grid:0xff8fab, wall:0xfff2e6, ceil:0xfdf1e7,
+    baseCol:0x5a2a3c, baseEm:0xff8fab, skyCol:0xfff0e0, skyEm:0xffdfc4,
+    frame:0x5a2a3c, glow:0xffc4d6, hover:0xff8fab,
+    accCss:'#ff77a9', acc2:'#e75c92',
+    muralA:'rgba(255,143,171,0.6)', muralB:'rgba(90,42,60,0.5)', ink:'#4a2c3a'
+  } : {
+    name:'전시관 1', file:'전시관1', hallEn:'HALL 1',
+    bg:0xd3dee7, floor:0x9fb0bd, grid:0x2bb7d4, wall:0xe9edf1, ceil:0xf3f6f9,
+    baseCol:0x123246, baseEm:0x1a95b0, skyCol:0xdcebf5, skyEm:0xbfe0f2,
+    frame:0x14263b, glow:0x7fd4e0, hover:0x23b8d1,
+    accCss:'#23b8d1', acc2:'#1a95b0',
+    muralA:'rgba(43,183,212,0.55)', muralB:'rgba(20,38,59,0.45)', ink:'#14263b'
+  };
+  if(ROOM===2) document.body.classList.add('room2');
+
+  const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+  if (isTouch) document.body.classList.add('touch');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fontReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+  try{ if(document.fonts&&document.fonts.load){ document.fonts.load('700 150px "Dongle"'); document.fonts.load('700 24px "Gowun Dodum"'); } }catch(e){}
+
+  const HALL = { hx:15, hz:20, h:8 };
+  const MARGIN = 1.0, EYE = 1.6, SPEED = 4.2, TOTAL_SLOTS = 13;
+
+  // 중3 과학 단원 구역 (전시관별 색·조형물)
+  const ZONES = ROOM===2 ? [
+    { ko:'기권과 날씨',   en:'ATMOSPHERE & WEATHER', css:'#ffd166', hex:0xffd166, ped:[-7,-11], build:'sun'    },
+    { ko:'화학 반응',     en:'CHEMICAL REACTIONS',   css:'#ff8fab', hex:0xff8fab, ped:[ 7,-11], build:'flask'  },
+    { ko:'운동과 에너지', en:'MOTION & ENERGY',      css:'#ff9f6e', hex:0xff9f6e, ped:[ 7, 11], build:'spring' },
+    { ko:'자극과 반응',   en:'STIMULUS & RESPONSE',  css:'#c99df5', hex:0xc99df5, ped:[-7, 11], build:'eye'    },
+  ] : [
+    { ko:'기권과 날씨',   en:'ATMOSPHERE & WEATHER', css:'#3fb6e6', hex:0x3fb6e6, ped:[-7,-11], build:'weather'  },
+    { ko:'화학 반응',     en:'CHEMICAL REACTIONS',   css:'#a874f0', hex:0xa874f0, ped:[ 7,-11], build:'molecule' },
+    { ko:'운동과 에너지', en:'MOTION & ENERGY',      css:'#ff9f43', hex:0xff9f43, ped:[ 7, 11], build:'cradle'   },
+    { ko:'자극과 반응',   en:'STIMULUS & RESPONSE',  css:'#4fc98a', hex:0x4fc98a, ped:[-7, 11], build:'neuron'   },
+  ];
+
+  // ── 저장소 (supabase → cloud → local → memory) ──────────────
+  const rowToEx = r => ({ slot:r.slot-SLOT_OFFSET, title:r.title, author:r.author, desc:r.description, image:r.image, pw:r.pw, ts:r.ts });
+  const exToRow = e => ({ slot:e.slot+SLOT_OFFSET, title:e.title, author:e.author, description:e.desc, image:e.image, pw:e.pw, ts:e.ts });
+  function hashPw(str){ let h=5381; for(let i=0;i<str.length;i++){ h=((h<<5)+h+str.charCodeAt(i))>>>0; } return 'h'+h.toString(36); }
+
+  const Store = {
+    mode:'memory', data:{}, LKEY:'aivjyp_museum_v1'+(SLOT_OFFSET?'_h2':''), sb:null,
+    async init(){
+      if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase && window.supabase.createClient){
+        try{ this.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); this.mode='supabase'; }
+        catch(e){ this.sb=null; }
+      }
+      if (this.mode!=='supabase'){
+        if (window.storage && typeof window.storage.get === 'function') this.mode='cloud';
+        else { try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); this.mode='local'; }catch(e){ this.mode='memory'; } }
+      }
+      this.data = await this._load();
+      if (this.mode==='supabase') this._subscribe();
+      return this.mode;
+    },
+    _key(n){ return 'slot:'+String(n+SLOT_OFFSET).padStart(2,'0'); },
+    async _load(){
+      const out={};
+      if(this.mode==='supabase'){
+        try{ const {data,error}=await this.sb.from('exhibits').select('*'); if(!error&&data) data.forEach(r=>{ const e=rowToEx(r); if(e.slot>=1&&e.slot<=TOTAL_SLOTS) out[e.slot]=e; }); }catch(e){}
+      } else if(this.mode==='cloud'){
+        for(let i=1;i<=TOTAL_SLOTS;i++){ try{ const r=await window.storage.get(this._key(i),true); if(r&&r.value) out[i]=JSON.parse(r.value); }catch(e){} }
+      } else if(this.mode==='local'){
+        try{ Object.assign(out, JSON.parse(localStorage.getItem(this.LKEY)||'{}')); }catch(e){}
+      } else Object.assign(out, this.data);
+      return out;
+    },
+    _subscribe(){
+      try{
+        this.sb.channel('exhibits-rt')
+          .on('postgres_changes',{event:'*',schema:'public',table:'exhibits'},payload=>{
+            const row = payload.new && payload.new.slot!=null ? payload.new : payload.old;
+            if(!row || row.slot==null) return; const slot=row.slot-SLOT_OFFSET; if(slot<1||slot>TOTAL_SLOTS) return;
+            if(payload.eventType==='DELETE'){ delete this.data[slot]; }
+            else { this.data[slot]=rowToEx(row); }
+            if(typeof window.__refreshSlot==='function') window.__refreshSlot(slot);
+          }).subscribe();
+      }catch(e){}
+    },
+    async save(ex){
+      this.data[ex.slot]=ex;
+      if(this.mode==='supabase'){ try{ await this.sb.from('exhibits').upsert(exToRow(ex),{onConflict:'slot'}); }catch(e){ alert('저장에 실패했어요. 잠시 후 다시 시도해 주세요.'); } }
+      else if(this.mode==='cloud'){ try{ await window.storage.set(this._key(ex.slot), JSON.stringify(ex), true); }catch(e){} }
+      else if(this.mode==='local'){ try{ localStorage.setItem(this.LKEY, JSON.stringify(this.data)); }catch(e){ alert('저장 공간이 부족해요. 이미지 크기를 줄여 보세요.'); } }
+    },
+    async remove(slot){
+      delete this.data[slot];
+      if(this.mode==='supabase'){ try{ await this.sb.from('exhibits').delete().eq('slot',slot+SLOT_OFFSET); }catch(e){} }
+      else if(this.mode==='cloud'){ try{ await window.storage.delete(this._key(slot),true); }catch(e){} }
+      else if(this.mode==='local'){ try{ localStorage.setItem(this.LKEY, JSON.stringify(this.data)); }catch(e){} }
+    },
+    async clearAll(){
+      const nums=Object.keys(this.data); this.data={};
+      if(this.mode==='supabase'){ try{ await this.sb.from('exhibits').delete().gte('slot',1+SLOT_OFFSET).lte('slot',TOTAL_SLOTS+SLOT_OFFSET); }catch(e){} }
+      else if(this.mode==='cloud'){ for(const n of nums){ try{ await window.storage.delete(this._key(n),true);}catch(e){} } }
+      else if(this.mode==='local'){ try{ localStorage.removeItem(this.LKEY);}catch(e){} }
+    }
+  };
+
+  // ── 렌더러 / 씬 / 카메라 ──────────────────
+  const app=document.getElementById('app');
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  app.appendChild(renderer.domElement);
+  const canvas=renderer.domElement;
+
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color(THEME.bg);
+  scene.fog=new THREE.Fog(THEME.bg,28,64);
+
+  const camera=new THREE.PerspectiveCamera(68, window.innerWidth/window.innerHeight, 0.1, 200);
+  camera.rotation.order='YXZ';
+  camera.position.set(0,EYE,14);
+  let yaw=0, pitch=0;
+
+  // ── 조명 ───────────────────────────────
+  scene.add(new THREE.HemisphereLight(0xeef6fb,0x9fb0bd,0.9));
+  const sun=new THREE.DirectionalLight(0xffffff,1.0); sun.position.set(10,20,8); sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.near=1; sun.shadow.camera.far=60;
+  sun.shadow.camera.left=-24; sun.shadow.camera.right=24; sun.shadow.camera.top=24; sun.shadow.camera.bottom=-24; sun.shadow.bias=-0.0004; scene.add(sun);
+  const fill=new THREE.DirectionalLight(0xdfeaf2,0.35); fill.position.set(-12,10,-10); scene.add(fill);
+
+  // ── 홀 (차가운 폴리시드 바닥 + 시안 그리드) ──────
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(HALL.hx*2,HALL.hz*2), new THREE.MeshStandardMaterial({color:THEME.floor,roughness:0.55,metalness:0.12}));
+  floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+  const gv=[];
+  for(let x=-HALL.hx;x<=HALL.hx;x+=2.5){ gv.push(x,0.012,-HALL.hz,x,0.012,HALL.hz); }
+  for(let z=-HALL.hz;z<=HALL.hz;z+=2.5){ gv.push(-HALL.hx,0.012,z,HALL.hx,0.012,z); }
+  const gridGeo=new THREE.BufferGeometry(); gridGeo.setAttribute('position',new THREE.Float32BufferAttribute(gv,3));
+  scene.add(new THREE.LineSegments(gridGeo,new THREE.LineBasicMaterial({color:THEME.grid,transparent:true,opacity:0.2})));
+
+  const ceil=new THREE.Mesh(new THREE.PlaneGeometry(HALL.hx*2,HALL.hz*2), new THREE.MeshStandardMaterial({color:THEME.ceil,roughness:0.95}));
+  ceil.rotation.x=Math.PI/2; ceil.position.y=HALL.h; scene.add(ceil);
+  const skyMat=new THREE.MeshStandardMaterial({color:THEME.skyCol,emissive:THEME.skyEm,emissiveIntensity:0.9,roughness:1});
+  for(let i=-1;i<=1;i++){ const s=new THREE.Mesh(new THREE.PlaneGeometry(2.2,HALL.hz*2-4),skyMat); s.rotation.x=Math.PI/2; s.position.set(i*6,HALL.h-0.02,0); scene.add(s); }
+
+  const wallMat=new THREE.MeshStandardMaterial({color:THEME.wall,roughness:0.92});
+  function addWall(w,x,z,ry){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,HALL.h,0.4),wallMat); m.position.set(x,HALL.h/2,z); m.rotation.y=ry; m.receiveShadow=true; scene.add(m); }
+  addWall(HALL.hz*2,-HALL.hx,0,Math.PI/2); addWall(HALL.hz*2,HALL.hx,0,Math.PI/2); addWall(HALL.hx*2,0,-HALL.hz,0); addWall(HALL.hx*2,0,HALL.hz,0);
+
+  // 빛나는 시안 걸레받이(LED 스트립)
+  const baseMat=new THREE.MeshStandardMaterial({color:THEME.baseCol,emissive:THEME.baseEm,emissiveIntensity:0.55,roughness:0.5,metalness:0.2});
+  function addBase(w,x,z,ry){ const b=new THREE.Mesh(new THREE.BoxGeometry(w,0.3,0.12),baseMat); b.position.set(x,0.15,z); b.rotation.y=ry; scene.add(b); }
+  addBase(HALL.hz*2-0.4,-HALL.hx+0.21,0,Math.PI/2); addBase(HALL.hz*2-0.4,HALL.hx-0.21,0,Math.PI/2); addBase(HALL.hx*2-0.4,0,-HALL.hz+0.21,0); addBase(HALL.hx*2-0.4,0,HALL.hz-0.21,0);
+
+  // ── 텍스트 라벨 유틸(빌보드) ─────────────────
+  function roundRect(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+  const labels=[];
+  function makeLabel(ko,en,css,w,y,x,z){
+    const c=document.createElement('canvas'); c.width=512; c.height=176; const g=c.getContext('2d');
+    g.fillStyle='rgba(12,26,43,0.92)'; roundRect(g,6,6,500,164,16); g.fill();
+    g.fillStyle=css; roundRect(g,6,6,500,164,16); g.save(); g.clip(); g.fillRect(0,0,512,12); g.restore();
+    g.textAlign='center';
+    g.fillStyle=css; g.font='700 24px "Gowun Dodum",sans-serif'; g.fillText(en,256,76);
+    g.fillStyle='#eef3f6'; g.font='700 66px "Dongle",sans-serif'; g.fillText(ko,256,142);
+    const tex=new THREE.CanvasTexture(c); tex.anisotropy=4;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*176/512), new THREE.MeshBasicMaterial({map:tex,transparent:true}));
+    m.position.set(x,y,z); scene.add(m); labels.push(m); return m;
+  }
+
+  // 뒷벽 피처월 — 타이틀 + 과학 라인아트 (전시 슬롯 없음)
+  function buildBackTitle(){
+    const W=1600,H=640, c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
+    const cyan=THEME.muralA, navy=THEME.muralB, amber='rgba(255,178,62,0.8)';
+    function atom(cx,cy,R){
+      g.strokeStyle=cyan; g.lineWidth=3;
+      for(let i=0;i<3;i++){ g.save(); g.translate(cx,cy); g.rotate(i*Math.PI/3); g.beginPath(); g.ellipse(0,0,R,R*0.42,0,0,Math.PI*2); g.stroke();
+        g.fillStyle=amber; g.beginPath(); g.arc(R,0,6,0,Math.PI*2); g.fill(); g.restore(); }
+      g.fillStyle='rgba(232,93,93,0.8)'; g.beginPath(); g.arc(cx,cy,11,0,Math.PI*2); g.fill();
+    }
+    function molecule(cx,cy,sc){
+      const pts=[[0,0],[-70,-46],[70,-46],[-58,66],[58,66]].map(o=>[cx+o[0]*sc,cy+o[1]*sc]);
+      g.strokeStyle=navy; g.lineWidth=4*sc;
+      pts.slice(1).forEach(pt=>{ g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); g.lineTo(pt[0],pt[1]); g.stroke(); });
+      pts.forEach((pt,i)=>{ g.fillStyle=i===0?'rgba(43,183,212,0.8)':'rgba(20,38,59,0.55)'; g.beginPath(); g.arc(pt[0],pt[1],(i===0?26:18)*sc,0,Math.PI*2); g.fill(); });
+    }
+    // 공식 렌더러 — sup(위 첨자)·sub(아래 첨자) 정확 표기
+    function formula(x,y,parts,size){
+      g.textAlign='left'; g.fillStyle=navy; let cx=x;
+      parts.forEach(pp=>{ const fs=(pp.sub||pp.sup)?Math.round(size*0.62):size;
+        g.font='700 '+fs+'px "Gowun Dodum",sans-serif';
+        const dy=pp.sup? -size*0.40 : (pp.sub? size*0.18 : 0);
+        g.fillText(pp.t,cx,y+dy); cx+=g.measureText(pp.t).width+2; });
+    }
+    // 사인파(에너지) — 최하단
+    g.strokeStyle=cyan; g.lineWidth=3; g.beginPath();
+    for(let x=0;x<=W;x+=8){ const y=600+Math.sin(x/70)*18; x===0?g.moveTo(x,y):g.lineTo(x,y); } g.stroke();
+    // 별자리 — 최상단 중앙
+    const stars=[[540,116],[625,80],[712,134],[970,104],[1066,146],[1152,88]];
+    g.strokeStyle='rgba(43,183,212,0.32)'; g.lineWidth=2; g.beginPath(); stars.forEach((pt,i)=> i?g.lineTo(pt[0],pt[1]):g.moveTo(pt[0],pt[1])); g.stroke();
+    g.fillStyle=navy; stars.forEach(pt=>{ g.beginPath(); g.arc(pt[0],pt[1],4,0,Math.PI*2); g.fill(); });
+    // 라인아트 — 좌우 가장자리 (중앙 텍스트 영역 비움)
+    atom(140,320,95); molecule(1462,318,0.8);
+    // 공식 — 네 모서리, 첨자 정확 표기
+    formula(110,142,[{t:'E = mc'},{t:'2',sup:true}],36);
+    formula(1360,142,[{t:'F = ma'}],36);
+    formula(100,564,[{t:'H'},{t:'2',sub:true},{t:'O'}],36);
+    formula(1382,564,[{t:'1/2 mv'},{t:'2',sup:true}],36);
+    // 타이틀 (중앙 안전 영역)
+    g.textAlign='center';
+    g.fillStyle=THEME.accCss; g.font='700 42px "Gowun Dodum",sans-serif'; g.fillText('AIV&JYP · VIRTUAL SCIENCE MUSEUM · '+THEME.hallEn,W/2,266);
+    g.fillStyle=THEME.ink; g.font='700 168px "Dongle",sans-serif'; g.fillText('AIV&JYP 가상 과학관',W/2,410);
+    g.strokeStyle=amber; g.lineWidth=6; g.beginPath(); g.moveTo(W/2-200,452); g.lineTo(W/2+200,452); g.stroke();
+    g.fillStyle=THEME.acc2; g.font='700 28px "Gowun Dodum",sans-serif';
+    g.fillText('나만의 V.I.B.E를 더한(+) AI 융합 탐구 프로젝트로 SENSE 있는 과학 큐레이터 기르기',W/2,512);
+    const tex=new THREE.CanvasTexture(c); tex.anisotropy=4;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(19,19*H/W), new THREE.MeshBasicMaterial({map:tex,transparent:true}));
+    m.position.set(0,4.0,-HALL.hz+0.22); scene.add(m);
+  }
+
+  // ── 전시 슬롯 + 텍스처 ─────────────────────
+  const slotMeshes=[], slotByNum={};
+  function wrap(g,text,x,y,maxW,lh,maxLines){
+    const words=(text||'').split(/\s+/); let line='',lines=0;
+    for(let i=0;i<words.length;i++){ const t=line?line+' '+words[i]:words[i];
+      if(g.measureText(t).width>maxW && line){ g.fillText(line,x,y); y+=lh; lines++; line=words[i];
+        if(lines>=maxLines-1){ let last=line; while(g.measureText(last+'…').width>maxW && last.length>1) last=last.slice(0,-1); g.fillText(last+'…',x,y); return; } }
+      else line=t; }
+    if(line) g.fillText(line,x,y);
+  }
+  function drawCover(g,img,dx,dy,dw,dh){
+    const ir=img.width/img.height, br=dw/dh; let sw,sh,sx,sy;
+    if(ir>br){ sh=img.height; sw=sh*br; sx=(img.width-sw)/2; sy=0; } else { sw=img.width; sh=sw/br; sx=0; sy=(img.height-sh)/2; }
+    g.save(); g.beginPath(); g.rect(dx,dy,dw,dh); g.clip(); g.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh); g.restore();
+  }
+  function drawContain(g,img,dx,dy,dw,dh){   // 사진 전체가 보이도록 여백 안에 맞춤
+    const ir=img.width/img.height, br=dw/dh; let w,h;
+    if(ir>br){ w=dw; h=dw/ir; } else { h=dh; w=dh*ir; }
+    g.drawImage(img,0,0,img.width,img.height, dx+(dw-w)/2, dy+(dh-h)/2, w, h);
+  }
+  function makeEmptyTexture(num){
+    const c=document.createElement('canvas'); c.width=512; c.height=680; const g=c.getContext('2d');
+    g.fillStyle='#eef3f6'; g.fillRect(0,0,512,680);
+    g.fillStyle='#14263b'; g.fillRect(0,0,512,54);
+    g.fillStyle=THEME.accCss; g.font='700 20px "Gowun Dodum",sans-serif'; g.textAlign='left'; g.fillText('SPECIMEN',26,37);
+    g.textAlign='right'; g.fillStyle='#8aa0af'; g.font='700 20px "Gowun Dodum",sans-serif'; g.fillText('NO.'+String(num).padStart(2,'0'),486,37);
+    g.strokeStyle='#c3ccd3'; g.lineWidth=4; g.setLineDash([12,10]); g.strokeRect(30,86,452,560); g.setLineDash([]);
+    g.textAlign='center';
+    g.fillStyle=THEME.acc2; g.font='700 46px "Dongle",sans-serif'; g.fillText('전시 슬롯',256,322);
+    g.fillStyle='#14263b'; g.font='700 150px "Dongle",sans-serif'; g.fillText(String(num).padStart(2,'0'),256,462);
+    g.fillStyle='#8aa0af'; g.font='700 30px "Dongle",sans-serif'; g.fillText('비어 있음 · 눌러서 게시',256,543);
+    const t=new THREE.CanvasTexture(c); t.anisotropy=4; return t;
+  }
+  function makeExhibitTexture(ex,done){
+    const c=document.createElement('canvas'); c.width=512; c.height=680; const g=c.getContext('2d');
+    const render=(img)=>{
+      g.fillStyle='#eef3f6'; g.fillRect(0,0,512,680);
+      const IX=30,IY=30,IW=452,IH=480;
+      g.fillStyle='#dfe6ec'; g.fillRect(IX,IY,IW,IH);
+      if(img){ drawContain(g,img,IX,IY,IW,IH); } else { g.fillStyle='#9fb0ba'; g.font='700 46px "Dongle",sans-serif'; g.textAlign='center'; g.fillText('이미지 없음',256,IY+IH/2); }
+      g.strokeStyle='#14263b'; g.lineWidth=3; g.strokeRect(IX,IY,IW,IH);
+      g.textAlign='left'; g.fillStyle='#14263b'; g.font='700 50px "Dongle",sans-serif'; wrap(g,ex.title||'제목 없음',30,560,452,46,2);
+      g.fillStyle=THEME.acc2; g.font='700 32px "Dongle",sans-serif'; if(ex.author) g.fillText('by '+ex.author,30,642);
+      g.fillStyle='#6f7b84'; g.font='700 20px "Gowun Dodum",sans-serif'; g.textAlign='right'; g.fillText('AIV&JYP',482,668);
+      const t=new THREE.CanvasTexture(c); t.anisotropy=4; done(t);
+    };
+    if(ex.image){ const im=new Image(); im.onload=()=>render(im); im.onerror=()=>render(null); im.src=ex.image; } else render(null);
+  }
+  function applyTexture(slot,tex){ const p=slotByNum[slot]; if(!p) return; if(p.material.map) p.material.map.dispose(); p.material.map=tex; p.material.needsUpdate=true; }
+  function refreshSlot(slot){ const ex=Store.data[slot]; if(ex) makeExhibitTexture(ex,t=>applyTexture(slot,t)); else applyTexture(slot,makeEmptyTexture(slot)); }
+  window.__refreshSlot=refreshSlot;
+
+  const frameMat=new THREE.MeshStandardMaterial({color:THEME.frame,roughness:0.5,metalness:0.25});
+  let slotNo=0;
+  function addSlot(x,z,ry){
+    slotNo++;
+    const grp=new THREE.Group(); grp.position.set(x,3.5,z); grp.rotation.y=ry;
+    const frame=new THREE.Mesh(new THREE.BoxGeometry(3.4,4.4,0.16),frameMat); frame.castShadow=true; grp.add(frame);
+    const mat=new THREE.MeshStandardMaterial({map:makeEmptyTexture(slotNo),roughness:0.9,emissive:0x000000});
+    const panel=new THREE.Mesh(new THREE.PlaneGeometry(3.1,4.1),mat); panel.position.z=0.09; panel.userData={slot:slotNo};
+    grp.add(panel); scene.add(grp); slotMeshes.push(panel); slotByNum[slotNo]=panel;
+  }
+  [-16,-8,0,8,16].forEach(z=> addSlot(-HALL.hx+0.35,z,Math.PI/2));    // 좌측 벽 5칸
+  [-16,-8,0,8,16].forEach(z=> addSlot(HALL.hx-0.35,z,-Math.PI/2));    // 우측 벽 5칸
+  [-9,0,9].forEach(x=> addSlot(x,HALL.hz-0.35,Math.PI));              // 앞벽(입구쪽) 3칸
+
+  // ── 좌대 + 구역 마커 ───────────────────────
+  const obstacles=[];
+  const pedMat=new THREE.MeshStandardMaterial({color:0xe6ebef,roughness:0.7});
+  const pedTopMat=new THREE.MeshStandardMaterial({color:THEME.frame,roughness:0.4,metalness:0.3});
+  function addPedestal(x,z){
+    const b=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.62,1.1,24),pedMat); b.position.set(x,0.55,z); b.castShadow=true; b.receiveShadow=true; scene.add(b);
+    const t=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.6,0.08,24),pedTopMat); t.position.set(x,1.14,z); t.castShadow=true; scene.add(t);
+    obstacles.push({x,z,r:1.0});
+  }
+  function addZoneRing(x,z,hex){
+    const ring=new THREE.Mesh(new THREE.RingGeometry(0.95,1.12,48), new THREE.MeshBasicMaterial({color:hex,transparent:true,opacity:0.6,side:THREE.DoubleSide}));
+    ring.rotation.x=-Math.PI/2; ring.position.set(x,0.02,z); scene.add(ring);
+    const light=new THREE.PointLight(hex,0.4,7,2); light.position.set(x,1.6,z); scene.add(light);
+  }
+
+  const animated=[]; // {update(t,dt)}
+
+  // ── 조형물 빌더 ───────────────────────────
+  function buildWeather(x,z,hex){ // 기권과 날씨: 지구본 + 대기 + 구름/비
+    const g=new THREE.Group(); g.position.set(x,1.18,z); scene.add(g);
+    const globe=new THREE.Mesh(new THREE.SphereGeometry(0.34,32,32), new THREE.MeshStandardMaterial({color:0x2f7fc9,roughness:0.55,metalness:0.05}));
+    globe.position.y=0.55; globe.castShadow=true; g.add(globe);
+    // 대략적인 대륙 얼룩
+    for(let i=0;i<6;i++){ const s=0.07+Math.random()*0.06; const p=new THREE.Mesh(new THREE.SphereGeometry(s,10,10), new THREE.MeshStandardMaterial({color:0x4caf6e,roughness:0.7}));
+      const a=Math.random()*Math.PI*2,b=Math.random()*Math.PI-Math.PI/2; p.position.set(Math.cos(b)*Math.cos(a)*0.34,0.55+Math.sin(b)*0.34,Math.cos(b)*Math.sin(a)*0.34); p.scale.set(1,0.6,1); globe.add(p); p.position.sub(new THREE.Vector3(0,0.55,0)); }
+    const atmo=new THREE.Mesh(new THREE.SphereGeometry(0.43,32,32), new THREE.MeshStandardMaterial({color:hex,transparent:true,opacity:0.22,roughness:1,emissive:hex,emissiveIntensity:0.15}));
+    atmo.position.y=0.55; g.add(atmo);
+    // 구름
+    const cloud=new THREE.Group(); cloud.position.set(0,1.05,0); g.add(cloud);
+    const cm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
+    [[0,0,0,0.16],[0.16,-0.02,0,0.12],[-0.16,-0.02,0,0.12],[0.05,0.06,0.02,0.11]].forEach(p=>{ const s=new THREE.Mesh(new THREE.SphereGeometry(p[3],14,14),cm); s.position.set(p[0],p[1],p[2]); cloud.add(s); });
+    // 비
+    const drops=[]; const dm=new THREE.MeshStandardMaterial({color:hex,emissive:hex,emissiveIntensity:0.5,roughness:0.4});
+    for(let i=0;i<6;i++){ const d=new THREE.Mesh(new THREE.SphereGeometry(0.03,8,8),dm); d.scale.y=2.2; d.userData={off:Math.random()}; cloud.add(d); drops.push(d); }
+    animated.push({update:(t,dt)=>{ globe.rotation.y+=dt*0.4; atmo.rotation.y-=dt*0.1; cloud.position.y=1.05+Math.sin(t*0.8)*0.04;
+      drops.forEach((d,i)=>{ let f=(t*0.6+d.userData.off)%1; d.position.set((i-2.5)*0.05,-0.05-f*0.5,0); d.material.opacity=1-f; }); }});
+  }
+  function buildMolecule(x,z,hex){ // 화학 반응: 물 분자 H₂O
+    const g=new THREE.Group(); g.position.set(x,1.18,z); scene.add(g);
+    const core=new THREE.Group(); core.position.y=0.72; g.add(core);
+    const O=new THREE.Mesh(new THREE.SphereGeometry(0.26,32,32), new THREE.MeshStandardMaterial({color:0xe8564f,roughness:0.35,metalness:0.1,emissive:0xe8564f,emissiveIntensity:0.12})); O.castShadow=true; core.add(O);
+    const bondMat=new THREE.MeshStandardMaterial({color:0xcfd8de,roughness:0.5,metalness:0.3});
+    const Hmat=new THREE.MeshStandardMaterial({color:0xf4f6f8,roughness:0.4,metalness:0.05});
+    [+52,-52].forEach(deg=>{ const a=deg*Math.PI/180, L=0.42;
+      const hx=Math.sin(a)*L, hy=Math.cos(a)*L;
+      const H=new THREE.Mesh(new THREE.SphereGeometry(0.15,24,24),Hmat); H.position.set(hx,hy-0.02,0); H.castShadow=true; core.add(H);
+      const bond=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,L,12),bondMat); bond.position.set(hx/2,(hy-0.02)/2,0); bond.rotation.z=-a; core.add(bond); });
+    animated.push({update:(t,dt)=>{ core.rotation.y+=dt*0.6; core.position.y=0.72+Math.sin(t*1.1)*0.03; }});
+  }
+  function buildCradle(x,z,hex){ // 운동과 에너지: 뉴턴의 진자
+    const g=new THREE.Group(); g.position.set(x,1.18,z); scene.add(g);
+    const metal=new THREE.MeshStandardMaterial({color:0x2a3a4b,roughness:0.4,metalness:0.6});
+    const ball=new THREE.MeshStandardMaterial({color:0xf0b24a,roughness:0.25,metalness:0.8,emissive:0x3a2600,emissiveIntensity:0.15});
+    const topY=1.02, L=0.42, R=0.075, n=5, gap=0.155, x0=-(n-1)*gap/2;
+    // 프레임
+    [-0.42,0.42].forEach(px=>{ const post=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,topY,12),metal); post.position.set(px,topY/2,0); g.add(post); });
+    const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.9,12),metal); bar.rotation.z=Math.PI/2; bar.position.set(0,topY,0); g.add(bar);
+    const groups=[];
+    for(let i=0;i<n;i++){ const px=x0+i*gap; const piv=new THREE.Group(); piv.position.set(px,topY,0); g.add(piv);
+      const str=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,L,8),metal); str.position.y=-L/2; piv.add(str);
+      const bb=new THREE.Mesh(new THREE.SphereGeometry(R,24,24),ball); bb.position.y=-L; bb.castShadow=true; piv.add(bb); groups.push(piv); }
+    animated.push({update:(t)=>{ const s=Math.sin(t*2.4), amp=0.5; groups[0].rotation.z=Math.min(0,s)*amp; groups[n-1].rotation.z=Math.max(0,s)*amp; }});
+  }
+  function buildNeuron(x,z,hex){ // 자극과 반응: 뉴런 + 신호 펄스
+    const g=new THREE.Group(); g.position.set(x,1.18,z); scene.add(g);
+    const bodyMat=new THREE.MeshStandardMaterial({color:hex,roughness:0.5,metalness:0.1,emissive:hex,emissiveIntensity:0.12});
+    const soma=new THREE.Mesh(new THREE.SphereGeometry(0.22,28,28),bodyMat); soma.position.set(-0.15,0.62,0); soma.castShadow=true; g.add(soma);
+    // 수상돌기
+    for(let i=0;i<5;i++){ const a=Math.PI*(0.55+i*0.16); const len=0.28+Math.random()*0.12;
+      const d=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.04,len,8),bodyMat);
+      d.position.copy(soma.position); d.position.x+=Math.cos(a)*len*0.5; d.position.y+=Math.sin(a)*len*0.5; d.rotation.z=a-Math.PI/2; g.add(d); }
+    // 축삭
+    const axLen=0.62, ax0=new THREE.Vector3(-0.15+0.22,0.62,0), ax1=new THREE.Vector3(ax0.x+axLen,0.66,0);
+    const axon=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,axLen,10),bodyMat);
+    axon.position.set((ax0.x+ax1.x)/2,(ax0.y+ax1.y)/2,0); axon.rotation.z=-Math.atan2(ax1.y-ax0.y,ax1.x-ax0.x)-Math.PI/2; g.add(axon);
+    [ -0.35,0,0.35 ].forEach(a=>{ const term=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.02,0.16,8),bodyMat); term.position.copy(ax1); term.position.x+=Math.cos(a)*0.08; term.position.y+=Math.sin(a)*0.08; term.rotation.z=a-Math.PI/2; g.add(term); });
+    const pulse=new THREE.Mesh(new THREE.SphereGeometry(0.06,16,16), new THREE.MeshStandardMaterial({color:0xffc247,emissive:0xffc247,emissiveIntensity:0.9,roughness:0.3}));
+    g.add(pulse);
+    animated.push({update:(t)=>{ const f=(t*0.5)%1; pulse.position.lerpVectors(ax0,ax1,f); const glow=0.3+0.7*Math.max(0,Math.sin(f*Math.PI)); pulse.material.emissiveIntensity=glow; soma.material.emissiveIntensity=0.12+0.4*(f<0.08?1:0); }});
+  }
+  function buildSun(x,z,hex){ // 2실 · 기권과 날씨: 태양 + 무지개 + 구름
+    const g=new THREE.Group(); g.position.set(x,1.18,z); scene.add(g);
+    const sunb=new THREE.Mesh(new THREE.SphereGeometry(0.24,28,28), new THREE.MeshStandardMaterial({color:0xffd166,emissive:0xffb63b,emissiveIntensity:0.7,roughness:0.4}));
+    sunb.position.set(-0.2,0.88,0); sunb.castShadow=true; g.add(sunb);
+    const rays=new THREE.Group(); rays.position.copy(sunb.position); g.add(rays);
+    const rm=new THREE.MeshStandardMaterial({color:0xffc247,emissive:0xffc247,emissiveIntensity:0.5});
+    for(let i=0;i<8;i++){ const r=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.13,0.03),rm); const a=i*Math.PI/4; r.position.set(Math.cos(a)*0.38,Math.sin(a)*0.38,0); r.rotation.z=a+Math.PI/2; rays.add(r); }
+    const cols=[0xff6b6b,0xffa94d,0xffd166,0x74c69d,0x63a4ff];
+    cols.forEach((cc,i)=>{ const t=new THREE.Mesh(new THREE.TorusGeometry(0.5-i*0.06,0.022,10,40,Math.PI), new THREE.MeshStandardMaterial({color:cc,emissive:cc,emissiveIntensity:0.25,roughness:0.6}));
+      t.position.set(0.12,0.3,0); g.add(t); });
+    const cm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
+    const cl=new THREE.Group(); cl.position.set(0.56,0.34,0.03); g.add(cl);
+    [[0,0,0,0.1],[0.1,-0.02,0,0.08],[-0.1,-0.02,0,0.08]].forEach(p=>{ const s2=new THREE.Mesh(new THREE.SphereGeometry(p[3],12,12),cm); s2.position.set(p[0],p[1],p[2]); cl.add(s2); });
+    animated.push({update:(t,dt)=>{ rays.rotation.z+=dt*0.8; sunb.position.y=0.88+Math.sin(t*1.2)*0.03; rays.position.y=sunb.position.y; cl.position.y=0.34+Math.sin(t*0.9+1)*0.03; }});
+  }
+  function buildFlask(x,z,hex){ // 2실 · 화학 반응: 플라스크 + 기포
+    const g=new THREE.Group(); g.position.set(x,1.18,z); scene.add(g);
+    const glass=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0.28,roughness:0.15,metalness:0.05});
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.34,0.62,24),glass); body.position.y=0.45; g.add(body);
+    const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.24,16),glass); neck.position.y=0.88; g.add(neck);
+    const liquid=new THREE.Mesh(new THREE.CylinderGeometry(0.29,0.325,0.3,24), new THREE.MeshStandardMaterial({color:hex,transparent:true,opacity:0.75,emissive:hex,emissiveIntensity:0.25,roughness:0.4}));
+    liquid.position.y=0.31; g.add(liquid);
+    const bm=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0.85,roughness:0.3});
+    const bubbles=[]; for(let i=0;i<7;i++){ const b=new THREE.Mesh(new THREE.SphereGeometry(0.018+Math.random()*0.018,8,8),bm); b.userData={off:Math.random(),r:0.02+Math.random()*0.15,sp:0.35+Math.random()*0.3,a:Math.random()*6.28}; g.add(b); bubbles.push(b); }
+    animated.push({update:(t)=>{ bubbles.forEach(b=>{ const f=(t*b.userData.sp+b.userData.off)%1; const rr=b.userData.r*(1-f*0.7); b.position.set(Math.cos(b.userData.a)*rr,0.22+f*0.85,Math.sin(b.userData.a)*rr); b.material.opacity=0.85*(1-f*0.7); }); liquid.scale.y=1+Math.sin(t*2)*0.02; }});
+  }
+  function buildSpring(x,z,hex){ // 2실 · 운동과 에너지: 스프링 + 통통 튀는 공
+    const g=new THREE.Group(); g.position.set(x,1.18,z); scene.add(g);
+    const coil=new THREE.Group(); g.add(coil);
+    const sm=new THREE.MeshStandardMaterial({color:0x8a93a0,roughness:0.35,metalness:0.7});
+    const N=7; for(let i=0;i<N;i++){ const r=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.024,10,28),sm); r.rotation.x=Math.PI/2; r.position.y=0.08+i*0.072; coil.add(r); }
+    const ball=new THREE.Mesh(new THREE.SphereGeometry(0.17,24,24), new THREE.MeshStandardMaterial({color:hex,roughness:0.35,emissive:hex,emissiveIntensity:0.2}));
+    ball.castShadow=true; g.add(ball);
+    animated.push({update:(t)=>{ const s2=Math.abs(Math.sin(t*2.0)); coil.scale.y=0.75+0.25*s2;
+      const topN=(0.08+(N-1)*0.072)*coil.scale.y;
+      const sq=0.8+0.2*Math.min(1,s2*4);
+      ball.position.y=topN+0.17*sq+s2*0.45;
+      ball.scale.y=sq; ball.scale.x=ball.scale.z=1+(1-sq)*0.5; }});
+  }
+  function buildEye(x,z,hex){ // 2실 · 자극과 반응: 두리번거리는 눈
+    const g=new THREE.Group(); g.position.set(x,1.18,z); scene.add(g);
+    const eye=new THREE.Group(); eye.position.y=0.62; g.add(eye);
+    const baseYaw=Math.atan2(0-x, 0-z);   // 전시관 중앙(0,0)을 향하는 기본 시선
+    const white=new THREE.Mesh(new THREE.SphereGeometry(0.3,28,28), new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.25})); white.castShadow=true; eye.add(white);
+    // 홍채·동공·하이라이트: 흰자 표면(반지름 0.3) 바로 위에 원판으로 부착
+    const iris=new THREE.Mesh(new THREE.CircleGeometry(0.13,32), new THREE.MeshStandardMaterial({color:hex,roughness:0.35,emissive:hex,emissiveIntensity:0.35,side:THREE.DoubleSide})); iris.position.z=0.301; eye.add(iris);
+    const pupil=new THREE.Mesh(new THREE.CircleGeometry(0.06,24), new THREE.MeshStandardMaterial({color:0x1c1c24,roughness:0.2,side:THREE.DoubleSide})); pupil.position.z=0.305; eye.add(pupil);
+    const spark=new THREE.Mesh(new THREE.CircleGeometry(0.022,12), new THREE.MeshBasicMaterial({color:0xffffff})); spark.position.set(0.045,0.045,0.308); eye.add(spark);
+    let ty=0,tp=0,cy=0,cp=0,next=0;
+    animated.push({update:(t,dt)=>{ if(t>next){ ty=(Math.random()-0.5)*1.0; tp=(Math.random()-0.5)*0.5; next=t+0.8+Math.random()*1.4; }
+      cy+=(ty-cy)*Math.min(1,dt*6); cp+=(tp-cp)*Math.min(1,dt*6); eye.rotation.y=baseYaw+cy; eye.rotation.x=cp;
+      eye.scale.y=((t%3.4)<0.12)?0.12:1; }});
+  }
+  const BUILDERS={weather:buildWeather,molecule:buildMolecule,cradle:buildCradle,neuron:buildNeuron,sun:buildSun,flask:buildFlask,spring:buildSpring,eye:buildEye};
+
+  ZONES.forEach(zn=>{ const [px,pz]=zn.ped; addPedestal(px,pz); addZoneRing(px,pz,zn.hex); BUILDERS[zn.build](px,pz,zn.hex); });
+
+  // ── 중앙 원자 조형물(유지) ─────────────────
+  const atom=new THREE.Group(); atom.position.set(0,2.2,0);
+  const plinth=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.45,0.5,32),pedTopMat); plinth.position.set(0,0.25,0); plinth.castShadow=true; plinth.receiveShadow=true; scene.add(plinth);
+  const plinthTop=new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.0,0.9,32),pedMat); plinthTop.position.set(0,0.95,0); plinthTop.castShadow=true; scene.add(plinthTop);
+  obstacles.push({x:0,z:0,r:1.9});
+  const nucleus=new THREE.Mesh(new THREE.SphereGeometry(0.5,32,32),new THREE.MeshStandardMaterial({color:0xe85d5d,emissive:0xe85d5d,emissiveIntensity:0.35,roughness:0.35})); nucleus.castShadow=true; atom.add(nucleus);
+  const orbitMat=new THREE.MeshStandardMaterial({color:0x2fa6b7,emissive:0x2fa6b7,emissiveIntensity:0.4,roughness:0.4,metalness:0.3});
+  const electronMat=new THREE.MeshStandardMaterial({color:0xf2b705,emissive:0xf2b705,emissiveIntensity:0.6,roughness:0.3});
+  const electrons=[]; const orbitConfigs=[{r:1.5,tilt:new THREE.Euler(0,0,0)},{r:1.5,tilt:new THREE.Euler(Math.PI/3,0,Math.PI/4)},{r:1.5,tilt:new THREE.Euler(-Math.PI/3,0,-Math.PI/4)}];
+  orbitConfigs.forEach((cfg,i)=>{ const ring=new THREE.Mesh(new THREE.TorusGeometry(cfg.r,0.03,12,80),orbitMat); ring.rotation.copy(cfg.tilt); atom.add(ring);
+    const e=new THREE.Mesh(new THREE.SphereGeometry(0.13,16,16),electronMat); atom.add(e); electrons.push({mesh:e,tilt:cfg.tilt,r:cfg.r,phase:i*2.1,speed:0.9+i*0.25}); });
+  scene.add(atom);
+  const glow=new THREE.PointLight(THEME.glow,0.7,12,2); glow.position.set(0,2.4,0); scene.add(glow);
+  function buildStaticText(){
+    buildBackTitle();
+    ZONES.forEach(zn=>{ const [px,pz]=zn.ped; makeLabel(zn.ko,zn.en,zn.css,1.9,3.0,px,pz); });
+    makeLabel('원자 모형','ATOMIC MODEL',THEME.accCss,2.6,4.35,0,0);
+  }
+
+  // ── 상태 ───────────────────────────────
+  const move={f:0,s:0}, keys={};
+  let started=false, modalOpen=false, hovered=null, teacherMode=false;
+  const raycaster=new THREE.Raycaster();
+
+  function raycastAt(px,py,maxDist){
+    const ndc=new THREE.Vector2((px/window.innerWidth)*2-1, -(py/window.innerHeight)*2+1);
+    raycaster.setFromCamera(ndc,camera);
+    const hits=raycaster.intersectObjects(slotMeshes,false);
+    return (hits.length && hits[0].distance<maxDist)?hits[0].object:null;
+  }
+
+  // ── 키보드 ─────────────────────────────
+  window.addEventListener('keydown',e=>{ keys[e.code]=true; if(e.code==='KeyE'&&started&&!modalOpen&&hovered) openSlot(hovered.userData.slot); });
+  window.addEventListener('keyup',e=>{ keys[e.code]=false; });
+  function readKeys(){ let f=0,s=0; if(keys['KeyW']||keys['ArrowUp'])f+=1; if(keys['KeyS']||keys['ArrowDown'])f-=1; if(keys['KeyD']||keys['ArrowRight'])s+=1; if(keys['KeyA']||keys['ArrowLeft'])s-=1; return {f,s}; }
+
+  // ── 데스크톱: 드래그 시선 + 클릭 ────────────
+  let dragging=false, dragStart=null, dragMoved=false;
+  let mouseX=0, mouseY=0, hasMouse=false;
+  if(!isTouch){
+    canvas.addEventListener('mousedown',e=>{ if(!started||modalOpen||e.button!==0) return; dragging=true; dragMoved=false; dragStart={x:e.clientX,y:e.clientY}; canvas.style.cursor='grabbing'; });
+    window.addEventListener('mousemove',e=>{
+      mouseX=e.clientX; mouseY=e.clientY; hasMouse=true;
+      if(dragging){ yaw-=e.movementX*0.003; pitch-=e.movementY*0.003; pitch=Math.max(-1.2,Math.min(1.2,pitch));
+        if(Math.abs(e.clientX-dragStart.x)+Math.abs(e.clientY-dragStart.y)>6) dragMoved=true; }
+    });
+    window.addEventListener('mouseup',e=>{ if(e.button!==0||!dragging) return; dragging=false; canvas.style.cursor='grab';
+      if(!dragMoved && started && !modalOpen){ const hit=raycastAt(e.clientX,e.clientY,11); if(hit) openSlot(hit.userData.slot); } });
+  }
+
+  // ── 모바일: 조이스틱 + 드래그 시선 + 탭 ──────
+  const stickEl=document.getElementById('stick'), thumbEl=stickEl.querySelector('.thumb');
+  let stickId=null, lookId=null, lookX=0, lookY=0, lookStart=null; const stickRect={cx:0,cy:0};
+  function onTS(e){ if(modalOpen||!started) return;
+    for(const t of e.changedTouches){ const half=window.innerWidth/2;
+      if(t.clientX<half && stickId===null){ stickId=t.identifier;
+        stickEl.style.left=(t.clientX-60)+'px'; stickEl.style.top=(t.clientY-60)+'px'; stickEl.style.bottom='auto'; stickEl.classList.add('active');
+        stickRect.cx=t.clientX; stickRect.cy=t.clientY; updStick(t);
+      } else if(t.clientX>=half && lookId===null){ lookId=t.identifier; lookX=t.clientX; lookY=t.clientY; lookStart={x:t.clientX,y:t.clientY,t:Date.now()}; }
+    }
+  }
+  function onTM(e){ for(const t of e.changedTouches){
+      if(t.identifier===stickId){ updStick(t); e.preventDefault(); }
+      else if(t.identifier===lookId){ yaw-=(t.clientX-lookX)*0.006; pitch-=(t.clientY-lookY)*0.006; pitch=Math.max(-1.2,Math.min(1.2,pitch)); lookX=t.clientX; lookY=t.clientY; e.preventDefault(); }
+    }
+  }
+  function onTE(e){ for(const t of e.changedTouches){
+      if(t.identifier===stickId){ stickId=null; move.f=0; move.s=0; thumbEl.style.transform='translate(-50%,-50%)'; stickEl.classList.remove('active'); stickEl.style.left=''; stickEl.style.top=''; stickEl.style.bottom=''; }
+      else if(t.identifier===lookId){ if(lookStart){ const dx=t.clientX-lookStart.x,dy=t.clientY-lookStart.y,dt=Date.now()-lookStart.t; if(Math.hypot(dx,dy)<12&&dt<300){ const hit=raycastAt(t.clientX,t.clientY,11); if(hit) openSlot(hit.userData.slot); } } lookId=null; lookStart=null; }
+    }
+  }
+  function updStick(t){ let dx=t.clientX-stickRect.cx, dy=t.clientY-stickRect.cy; const max=44,d=Math.hypot(dx,dy);
+    if(d>max){ dx=dx/d*max; dy=dy/d*max; } thumbEl.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`; move.s=dx/max; move.f=-dy/max; }
+  if(isTouch){ window.addEventListener('touchstart',onTS,{passive:false}); window.addEventListener('touchmove',onTM,{passive:false}); window.addEventListener('touchend',onTE); window.addEventListener('touchcancel',onTE); }
+
+  // ── 이동 + 충돌 ────────────────────────
+  function updateMovement(dt){
+    let f=move.f,s=move.s; if(!isTouch){ const k=readKeys(); f=k.f; s=k.s; }
+    if(f===0&&s===0) return;
+    const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)), right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+    const dir=new THREE.Vector3().addScaledVector(fwd,f).addScaledVector(right,s); if(dir.lengthSq()>0) dir.normalize();
+    let nx=camera.position.x+dir.x*SPEED*dt, nz=camera.position.z+dir.z*SPEED*dt;
+    nx=Math.max(-HALL.hx+MARGIN,Math.min(HALL.hx-MARGIN,nx)); nz=Math.max(-HALL.hz+MARGIN,Math.min(HALL.hz-MARGIN,nz));
+    for(const o of obstacles){ const ox=nx-o.x,oz=nz-o.z,d=Math.hypot(ox,oz); if(d<o.r){ const p=(o.r-d)/(d||1); nx+=ox*p; nz+=oz*p; } }
+    camera.position.x=nx; camera.position.z=nz;
+  }
+
+  // ── 하이라이트 ───────────────────────────
+  const slotLabelEl=document.getElementById('slotLabel');
+  function setHover(hit){
+    if(hit===hovered) return;
+    if(hovered) hovered.material.emissive.setHex(0x000000);
+    hovered=hit;
+    if(hovered){ hovered.material.emissive.setHex(THEME.hover); hovered.material.emissiveIntensity=0.22;
+      const n=hovered.userData.slot, ex=Store.data[n], nn=String(n).padStart(2,'0');
+      slotLabelEl.textContent = ex ? `${ex.title||'전시물'} · 클릭하여 보기` : `전시 슬롯 ${nn} · 클릭하여 게시`;
+      slotLabelEl.style.opacity=1;
+    } else slotLabelEl.style.opacity=0;
+  }
+
+  // ── 루프 ───────────────────────────────
+  const clock=new THREE.Clock(); const spin=reduceMotion?0.15:1;
+  const _bill=new THREE.Quaternion();
+  function animate(){
+    requestAnimationFrame(animate);
+    const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
+    if(started&&!modalOpen) updateMovement(dt);
+    camera.rotation.set(pitch,yaw,0,'YXZ');
+    atom.rotation.y+=dt*0.15*spin;
+    electrons.forEach(el=>{ const a=t*el.speed*spin+el.phase; const p=new THREE.Vector3(Math.cos(a)*el.r,0,Math.sin(a)*el.r); p.applyEuler(el.tilt); el.mesh.position.copy(p); });
+    for(const o of animated) o.update(t*spin,dt*spin);
+    camera.getWorldQuaternion(_bill);
+    for(const l of labels) l.quaternion.copy(_bill);
+    if(!isTouch && started && !modalOpen){
+      if(dragging){ canvas.style.cursor='grabbing'; }
+      else if(hasMouse){ const hit=raycastAt(mouseX,mouseY,9); setHover(hit); canvas.style.cursor=hit?'pointer':'grab'; }
+    }
+    renderer.render(scene,camera);
+  }
+  animate();
+
+  // ── 모달 (게시/보기) ────────────────────
+  const modal=document.getElementById('modal');
+  const viewPane=document.getElementById('viewPane'), editPane=document.getElementById('editPane');
+  const vDelete=document.getElementById('vDelete');
+  let curSlot=null, pendingImage=null;
+  function openSlot(slot){ curSlot=slot; modalOpen=true; move.f=0; move.s=0; const ex=Store.data[slot]; if(ex) showView(ex); else showEdit(slot,null); modal.classList.add('open'); slotLabelEl.style.opacity=0; setHover(null); }
+  function closeModal(){ modal.classList.remove('open'); modalOpen=false; curSlot=null; pendingImage=null; }
+  function showView(ex){ editPane.classList.add('hidden'); viewPane.classList.remove('hidden');
+    document.getElementById('vSlot').textContent='전시 슬롯 '+String(ex.slot).padStart(2,'0');
+    const im=document.getElementById('vImg'); if(ex.image){ im.src=ex.image; im.classList.remove('hidden'); } else im.classList.add('hidden');
+    document.getElementById('vTitle').textContent=ex.title||'제목 없음'; document.getElementById('vBy').textContent=ex.author?('by '+ex.author):''; document.getElementById('vDesc').textContent=ex.desc||'';
+    vDelete.classList.remove('hidden'); // 항상 표시 · 권한은 삭제 클릭 시 확인
+  }
+  function showEdit(slot,ex){ viewPane.classList.add('hidden'); editPane.classList.remove('hidden');
+    document.getElementById('eSlot').textContent=(ex?'전시 수정':'전시 게시')+' · 슬롯 '+String(slot).padStart(2,'0');
+    document.getElementById('eTitle').value=ex?ex.title||'':''; document.getElementById('eBy').value=ex?ex.author||'':''; document.getElementById('eDesc').value=ex?ex.desc||'':'';
+    pendingImage=ex?ex.image||null:null; const prev=document.getElementById('ePreview');
+    if(pendingImage){ prev.src=pendingImage; prev.style.display='block'; } else prev.style.display='none';
+    document.getElementById('eFile').value='';
+    const pwEl=document.getElementById('ePw'); pwEl.value=''; pwEl.placeholder=(ex&&ex.pw)?'비워두면 기존 비밀번호 유지':'설정하면 이 비번으로 직접 삭제할 수 있어요';
+  }
+  function processImage(file,cb){
+    if(!file){ cb(null); return; }
+    if(file.type && file.type.indexOf('image/')!==0){ alert('이미지 파일만 올릴 수 있어요. (JPG·PNG 권장)'); cb(null); return; }
+    const reader=new FileReader();
+    reader.onerror=()=>{ alert('사진을 읽지 못했어요. 다른 파일로 시도해 주세요.'); cb(null); };
+    reader.onload=()=>{
+      const dataURL=reader.result;
+      if(!dataURL){ alert('사진을 읽지 못했어요.'); cb(null); return; }
+      const img=new Image();
+      img.onload=()=>{
+        try{
+          let w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+          if(!w||!h){ cb(dataURL); return; }
+          const max=1000, sc=Math.min(1,max/Math.max(w,h)); w=Math.round(w*sc); h=Math.round(h*sc);
+          const c=document.createElement('canvas'); c.width=w; c.height=h;
+          c.getContext('2d').drawImage(img,0,0,w,h);
+          let out; try{ out=c.toDataURL('image/jpeg',0.85); }catch(err){ out=dataURL; }
+          cb(out&&out.length>20?out:dataURL);
+        }catch(err){ cb(dataURL); }
+      };
+      img.onerror=()=>{ cb(dataURL); };
+      img.src=dataURL;
+    };
+    reader.readAsDataURL(file);
+  }
+  const eDrop=document.getElementById('eDrop'), eFile=document.getElementById('eFile'), ePreview=document.getElementById('ePreview');
+  function setPreview(url){ if(!url) return; pendingImage=url; ePreview.src=url; ePreview.style.display='block'; }
+  eDrop.addEventListener('click',()=>eFile.click());
+  eFile.addEventListener('change',e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; processImage(f,setPreview); e.target.value=''; });
+  eDrop.addEventListener('dragover',e=>{ e.preventDefault(); eDrop.style.borderColor='var(--teal)'; eDrop.style.color='var(--teal-2)'; });
+  eDrop.addEventListener('dragleave',()=>{ eDrop.style.borderColor=''; eDrop.style.color=''; });
+  eDrop.addEventListener('drop',e=>{ e.preventDefault(); eDrop.style.borderColor=''; eDrop.style.color=''; const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(f) processImage(f,setPreview); });
+  modal.addEventListener('click',async(e)=>{ const act=e.target.getAttribute('data-act'); if(!act) return;
+    if(act==='close'||act==='cancel') closeModal();
+    else if(act==='edit') showEdit(curSlot,Store.data[curSlot]);
+    else if(act==='delete'){ openDelete(); }
+    else if(act==='save'){ const title=document.getElementById('eTitle').value.trim(), author=document.getElementById('eBy').value.trim(), desc=document.getElementById('eDesc').value.trim();
+      if(!title){ alert('제목을 입력해 주세요.'); return; }
+      const pwRaw=document.getElementById('ePw').value.trim(); const prevEx=Store.data[curSlot];
+      let pw=prevEx?(prevEx.pw||null):null; if(pwRaw) pw=hashPw(pwRaw);
+      const ex={slot:curSlot,title,author,desc,image:pendingImage||null,pw,ts:Date.now()}; await Store.save(ex); refreshSlot(curSlot); closeModal(); }
+  });
+
+  // ── 삭제 (선생님 확인 또는 학생 비밀번호) — 기본 팝업 대신 페이지 내 모달 ──
+  const deleteModal=document.getElementById('deleteModal'), dPass=document.getElementById('dPass');
+  const delNote=document.getElementById('delNote'), delField=document.getElementById('delField'), dOk=document.getElementById('dOk');
+  function openDelete(){ const dex=Store.data[curSlot];
+    if(teacherMode){ delNote.textContent='이 전시물을 삭제할까요? 되돌릴 수 없어요.'; delField.classList.add('hidden'); dOk.classList.remove('hidden'); }
+    else if(dex && dex.pw){ delNote.textContent='이 전시물의 삭제 비밀번호를 입력하세요.'; delField.classList.remove('hidden'); dOk.classList.remove('hidden'); dPass.value=''; }
+    else { delNote.textContent='이 전시물은 비밀번호가 설정되지 않아 선생님만 삭제할 수 있어요.'; delField.classList.add('hidden'); dOk.classList.add('hidden'); }
+    deleteModal.classList.add('open'); if(!delField.classList.contains('hidden')) setTimeout(()=>dPass.focus(),50);
+  }
+  async function doDelete(){ const dex=Store.data[curSlot];
+    if(!teacherMode){ if(!dex || !dex.pw) return;
+      if(hashPw(dPass.value.trim())!==dex.pw){ delNote.textContent='비밀번호가 올바르지 않아요. 다시 입력해 주세요.'; dPass.value=''; dPass.focus(); return; } }
+    await Store.remove(curSlot); refreshSlot(curSlot); deleteModal.classList.remove('open'); closeModal();
+  }
+  deleteModal.addEventListener('click',e=>{ const act=e.target.getAttribute('data-act'); if(!act) return;
+    if(act==='d-cancel') deleteModal.classList.remove('open');
+    else if(act==='d-ok') doDelete(); });
+  dPass.addEventListener('keydown',e=>{ if(e.key==='Enter') doDelete(); });
+
+  // ── 선생님 모드 게이트 ───────────────────────
+  const teacherModal=document.getElementById('teacherModal'), tPass=document.getElementById('tPass');
+  const toolsBtn=document.getElementById('toolsBtn'), toolsMenu=document.getElementById('toolsMenu'), importFile=document.getElementById('importFile');
+  const exportModal=document.getElementById('exportModal'), exportText=document.getElementById('exportText');
+  function openTeacherGate(){ teacherModal.classList.add('open'); modalOpen=true; tPass.value=''; setTimeout(()=>tPass.focus(),50); }
+  async function sha256Hex(str){ const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+  async function tryTeacher(){ let ok=false; try{ ok=(await sha256Hex(TEACHER_PW_SALT+tPass.value))===TEACHER_PW_HASH; }catch(e){ ok=false; }
+    if(ok){ teacherMode=true; toolsBtn.classList.add('on'); teacherModal.classList.remove('open'); modalOpen=false; toolsMenu.classList.add('open'); }
+    else { alert('비밀번호가 올바르지 않아요.'); tPass.value=''; tPass.focus(); } }
+  teacherModal.addEventListener('click',e=>{ const act=e.target.getAttribute('data-act'); if(!act) return;
+    if(act==='t-cancel'){ teacherModal.classList.remove('open'); modalOpen=false; } else if(act==='t-ok') tryTeacher(); });
+  tPass.addEventListener('keydown',e=>{ if(e.key==='Enter') tryTeacher(); });
+
+  toolsBtn.addEventListener('click',()=>{ if(!teacherMode){ openTeacherGate(); return; } toolsMenu.classList.toggle('open'); });
+  document.addEventListener('click',e=>{ if(!document.getElementById('tools').contains(e.target)) toolsMenu.classList.remove('open'); });
+  toolsMenu.addEventListener('click',async(e)=>{ const act=e.target.getAttribute('data-act'); if(!act) return; toolsMenu.classList.remove('open');
+    if(act==='export'){ if(!Object.keys(Store.data).length){ alert('내보낼 전시물이 없어요.'); return; } exportText.value=JSON.stringify(Store.data,null,2); exportModal.classList.add('open'); modalOpen=true; }
+    else if(act==='import') importFile.click();
+    else if(act==='clear'){ if(confirm('전체 전시물을 삭제할까요? 되돌릴 수 없어요.')){ await Store.clearAll(); for(let i=1;i<=TOTAL_SLOTS;i++) refreshSlot(i); } }
+    else if(act==='logout'){ teacherMode=false; toolsBtn.classList.remove('on'); }
+  });
+  exportModal.addEventListener('click',e=>{ const act=e.target.getAttribute('data-act'); if(!act) return;
+    if(act==='x-close'){ exportModal.classList.remove('open'); modalOpen=false; }
+    else if(act==='x-copy'){ const txt=exportText.value;
+      const done=()=>{ e.target.textContent='복사됨!'; setTimeout(()=>e.target.textContent='복사하기',1200); };
+      if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done).catch(()=>{ exportText.select(); document.execCommand('copy'); done(); }); }
+      else { exportText.select(); document.execCommand('copy'); done(); }
+    }
+    else if(act==='x-file'){ try{ const blob=new Blob([exportText.value],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='AIVJYP_'+THEME.file+'_'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }catch(err){ alert('이 환경에선 파일 저장이 제한돼요. 위 내용을 복사해서 저장해 주세요.'); } }
+  });
+  importFile.addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+    r.onload=async()=>{ try{ const obj=JSON.parse(r.result); for(const k of Object.keys(obj)){ const ex=obj[k]; ex.slot=parseInt(k,10); if(ex.slot>=1&&ex.slot<=TOTAL_SLOTS) await Store.save(ex); } for(let i=1;i<=TOTAL_SLOTS;i++) refreshSlot(i); alert('전시물을 불러왔어요.'); }catch(err){ alert('불러오기에 실패했어요. JSON 파일을 확인해 주세요.'); } importFile.value=''; };
+    r.readAsText(f);
+  });
+
+  // ── 입장 / 초기화 ───────────────────────
+  const enterEl=document.getElementById('enter'), hintEl=document.getElementById('hint');
+  const zc=document.getElementById('enterZones');
+  ZONES.forEach(zn=>{ const el=document.createElement('div'); el.className='zone-chip';
+    el.innerHTML=`<span class="dot" style="background:${zn.css};color:${zn.css}"></span><span class="zk">${zn.ko}</span>`; zc.appendChild(el); });
+  document.getElementById('enterSub').textContent = isTouch ? '왼쪽 조이스틱 이동 · 오른쪽 드래그 시선 · 슬롯 탭하여 게시' : '드래그로 둘러보기 · WASD 이동 · 전시물 클릭';
+  hintEl.textContent = isTouch ? '왼쪽 조이스틱 · 오른쪽 드래그 · 슬롯 탭' : '드래그 시선 · WASD 이동 · 클릭하여 전시';
+  function goRoom(r){ if(r===ROOM){ started=true; enterEl.style.display='none'; return; }
+    try{ location.hash=(r===2?'hall2':'hall1')+'-go'; }catch(e){}
+    location.reload(); }
+  document.getElementById('go1').addEventListener('click',()=>goRoom(1));
+  document.getElementById('go2').addEventListener('click',()=>goRoom(2));
+  const swBtn=document.getElementById('switchRoom');
+  swBtn.textContent='⇄ '+(ROOM===2?'전시관 1':'전시관 2')+' 이동';
+  swBtn.addEventListener('click',()=>goRoom(ROOM===2?1:2));
+  document.getElementById('homeBtn').addEventListener('click',()=>{ started=false; enterEl.style.display='flex';
+    try{ location.hash=(ROOM===2?'hall2':'hall1'); }catch(e){} });
+  document.title='AIV&JYP 가상 과학관 · '+THEME.name;
+  document.querySelector('#plaque .name').textContent='AIV&JYP 가상 과학관 · '+THEME.name;
+  if(AUTO_ENTER){ started=true; enterEl.style.display='none'; }
+  window.addEventListener('resize',()=>{ camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth,window.innerHeight); });
+
+  Promise.all([fontReady, Store.init()]).then(([_ready,mode])=>{
+    buildStaticText();
+    for(let i=1;i<=TOTAL_SLOTS;i++) refreshSlot(i);
+    const info={supabase:'Supabase 공유 저장소 · 모두가 함께 봐요',cloud:'공유 저장소 · 다른 사람도 볼 수 있어요', local:'이 브라우저에 저장돼요', memory:'임시 저장 (새로고침 시 초기화)'};
+    document.getElementById('storeInfo').textContent='저장: '+(info[mode]||mode); });
+
+})();
+</script>
+</body>
+</html>

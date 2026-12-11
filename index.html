@@ -66,6 +66,7 @@
   #enter button.go:active{transform:translateY(0);}
   #enter button.go:focus-visible{outline:3px solid #fff;outline-offset:3px;}
   #enter .sub{margin-top:20px;font-family:var(--mono);font-size:11px;color:#8fa6b6;letter-spacing:.02em;line-height:1.7;}
+  #enter .ver{margin-top:10px;font-family:var(--mono);font-size:10.5px;color:#6f8798;letter-spacing:.04em;}
 
   /* 모바일 조이스틱 */
   #stick{position:fixed;left:26px;bottom:26px;width:120px;height:120px;z-index:6;border-radius:50%;
@@ -148,6 +149,7 @@
   body.room2 #enter .kicker{color:#ffe08a;}
   body.room2 #enter .lede{color:#ffe4ee;}
   body.room2 #enter .sub{color:#ffd7e4;}
+  body.room2 #enter .ver{color:#ffe4ee;opacity:.85;}
   body.room2 #stick{background:rgba(255,143,171,.15);border-color:rgba(255,143,171,.55);}
   body.room2 #stick .thumb{background:rgba(255,143,171,.9);}
   .hidden{display:none !important;}
@@ -270,6 +272,7 @@
       <button class="go g2" id="go2">전시관 2<span>수업 자료 전시</span></button>
     </div>
     <div class="sub" id="enterSub"></div>
+    <div class="ver" id="appVer"></div>
   </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -288,6 +291,10 @@
      ══════════════════════════════════════════════════════════════ */
   const SUPABASE_URL      = "https://rsihpqzjhzmgfnbaizdk.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_9ON1rqTw8osdyutZ8Yyf4A_3Y8rZVx7";  // Supabase publishable key
+  // 버전 표시 — 수정해서 올릴 때마다 숫자와 날짜를 함께 바꿉니다. (첫 화면 아래에 표시)
+  const APP_VERSION = "v1.1";
+  const APP_UPDATED = "2026.12.11";
+
   // 선생님 비밀번호는 그대로 적지 않고, 해시(알아볼 수 없게 변환한 값)만 둡니다.
   // 바꾸는 방법: tools/make-hash.html 을 열어 새 비밀번호의 해시를 만든 뒤 아래 값을 교체하세요.
   const TEACHER_PW_SALT   = "aivjyp-museum:";
@@ -978,6 +985,7 @@
   ZONES.forEach(zn=>{ const el=document.createElement('div'); el.className='zone-chip';
     el.innerHTML=`<span class="dot" style="background:${zn.css};color:${zn.css}"></span><span class="zk">${zn.ko}</span>`; zc.appendChild(el); });
   document.getElementById('enterSub').textContent = isTouch ? '왼쪽 조이스틱 이동 · 오른쪽 드래그 시선 · 슬롯 탭하여 게시' : '드래그로 둘러보기 · WASD 이동 · 전시물 클릭';
+  document.getElementById('appVer').textContent = APP_VERSION+' · '+APP_UPDATED+' 업데이트';
   hintEl.textContent = isTouch ? '왼쪽 조이스틱 · 오른쪽 드래그 · 슬롯 탭' : '드래그 시선 · WASD 이동 · 클릭하여 전시';
   function goRoom(r){ if(r===ROOM){ started=true; enterEl.style.display='none'; return; }
     try{ location.hash=(r===2?'hall2':'hall1')+'-go'; }catch(e){}

@@ -1,10 +1,45 @@
 -- ════════════════════════════════════════════════════════════════
--- AIV&JYP 가상 과학관 · 조회수와 '점검 중' 표시를 위한 Supabase 설정
+-- AIV&JYP 가상 과학관 · Supabase 설정 (전시물 + 조회수 + '점검 중' 표시)
 -- ────────────────────────────────────────────────────────────────
 -- 사용법: Supabase 대시보드 > SQL Editor > New query 에 이 파일 전체를
---         붙여 넣고 Run 을 누릅니다. 여러 번 실행해도 안전합니다.
--- 하는 일: 표 2개와 함수 2개를 만듭니다. 기존 exhibits(전시물) 표는 건드리지 않습니다.
+--         붙여 넣고 Run 을 누릅니다. 여러 번 실행해도 안전하고,
+--         이미 들어 있는 전시물은 지워지지 않습니다.
+-- 하는 일: 표 3개(전시물, 과학관 상태, 선생님 비밀번호)와 함수 2개를 만듭니다.
 -- ════════════════════════════════════════════════════════════════
+
+-- 0) 전시물. 전시관 1은 slot 1~13, 전시관 2는 slot 101~113 을 씁니다.
+create table if not exists public.exhibits (
+  slot        int    primary key check (slot between 1 and 199),
+  title       text   check (char_length(title) <= 100),
+  author      text   check (char_length(author) <= 60),
+  description text   check (char_length(description) <= 2000),
+  image       text   check (char_length(image) <= 4000000),   -- 사진(글자로 바꾼 것), 약 3MB까지
+  pw          text   check (char_length(pw) <= 60),            -- 학생이 정한 삭제 비밀번호의 변환값
+  ts          bigint
+);
+
+-- 누구나 전시물을 보고, 올리고, 고치고, 지울 수 있습니다. (학급 게시판 방식)
+-- 삭제 비밀번호와 선생님 모드 확인은 과학관 화면에서 이루어집니다.
+alter table public.exhibits enable row level security;
+drop policy if exists "exhibits_select" on public.exhibits;
+drop policy if exists "exhibits_insert" on public.exhibits;
+drop policy if exists "exhibits_update" on public.exhibits;
+drop policy if exists "exhibits_delete" on public.exhibits;
+create policy "exhibits_select" on public.exhibits for select to anon, authenticated using (true);
+create policy "exhibits_insert" on public.exhibits for insert to anon, authenticated with check (true);
+create policy "exhibits_update" on public.exhibits for update to anon, authenticated using (true) with check (true);
+create policy "exhibits_delete" on public.exhibits for delete to anon, authenticated using (true);
+grant select, insert, update, delete on table public.exhibits to anon, authenticated;
+
+-- 다른 사람이 올린 전시물이 새로고침 없이 바로 보이도록 실시간 알림에 등록
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables
+                     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'exhibits') then
+    alter publication supabase_realtime add table public.exhibits;
+  end if;
+end $$;
 
 -- 1) 과학관 상태: 누적 방문 수, 점검 중 여부, 안내 문구 (한 줄만 존재)
 create table if not exists public.museum_state (
@@ -26,7 +61,7 @@ insert into public.museum_admin (id, pw_hash)
 values (1, '7e0d3438b07ef1802ff789d694a3c363c3b87ce4f21012e12a3aca6e4aaacd7c')
 on conflict (id) do nothing;
 
--- 3) 방문자는 두 표를 직접 읽거나 고칠 수 없고, 아래 함수로만 접근합니다.
+-- 3) 방문자는 이 두 표를 직접 읽거나 고칠 수 없고, 아래 함수로만 접근합니다.
 alter table public.museum_state enable row level security;
 alter table public.museum_admin enable row level security;
 revoke all on table public.museum_state from anon, authenticated;

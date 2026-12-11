@@ -52,6 +52,8 @@
   #enter .lede{margin-top:14px;font-size:14px;color:#b7c8d5;max-width:460px;line-height:1.65;}
   #enter .tagline{margin-top:12px;font-family:var(--label);font-size:13px;letter-spacing:.03em;color:#a8c6d8;line-height:1.7;max-width:480px;}
   #enter .tagline b{color:var(--teal);font-weight:700;}
+  /* 한글이 낱말 중간에서 끊기지 않고, 줄 길이가 고르게 나뉘도록 */
+  #enter .tagline, #enter .lede{word-break:keep-all;text-wrap:balance;}
   .zones{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:26px;max-width:520px;}
   .zone-chip{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
     border-radius:100px;padding:8px 15px 8px 11px;}

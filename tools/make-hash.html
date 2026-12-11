@@ -32,8 +32,13 @@
   <p class="warn" id="warn"></p>
   <button id="make">해시 만들기</button>
 
+  <label>① index.html 의 TEACHER_PW_HASH 에 넣을 값</label>
   <output id="out" aria-live="polite"></output>
   <button id="copy" class="sub" disabled>해시 복사</button>
+
+  <label style="margin-top:22px">② 조회수·점검 중 기능을 쓰고 있다면, Supabase SQL Editor 에서 실행할 문장</label>
+  <output id="sql" aria-live="polite"></output>
+  <button id="copySql" class="sub" disabled>SQL 복사</button>
 </main>
 <script>
 (function(){
@@ -41,7 +46,8 @@
   // index.html 의 TEACHER_PW_SALT 와 같은 값이어야 합니다.
   const SALT = "aivjyp-museum:";
   const pw = document.getElementById('pw'), out = document.getElementById('out'),
-        warn = document.getElementById('warn'), copy = document.getElementById('copy');
+        warn = document.getElementById('warn'), copy = document.getElementById('copy'),
+        sql = document.getElementById('sql'), copySql = document.getElementById('copySql');
   async function sha256Hex(str){
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
@@ -49,17 +55,19 @@
   document.getElementById('show').addEventListener('change', e => { pw.type = e.target.checked ? 'text' : 'password'; });
   async function make(){
     const v = pw.value;
-    if(!v){ warn.textContent = '비밀번호를 입력해 주세요.'; out.textContent = ''; copy.disabled = true; return; }
+    if(!v){ warn.textContent = '비밀번호를 입력해 주세요.'; out.textContent = ''; sql.textContent = ''; copy.disabled = true; copySql.disabled = true; return; }
     warn.textContent = v.length < 8 ? '8자보다 짧으면 쉽게 뚫릴 수 있어요. 더 길게 정하는 것을 권합니다.' : '';
-    try{ out.textContent = await sha256Hex(SALT + v); copy.disabled = false; }
+    try{ const h = await sha256Hex(SALT + v); out.textContent = h; copy.disabled = false;
+         sql.textContent = "update public.museum_admin set pw_hash = '" + h + "' where id = 1;"; copySql.disabled = false; }
     catch(e){ warn.textContent = '이 브라우저에서는 해시를 만들 수 없어요. 크롬이나 엣지에서 다시 열어 주세요.'; }
   }
   document.getElementById('make').addEventListener('click', make);
   pw.addEventListener('keydown', e => { if(e.key === 'Enter') make(); });
-  copy.addEventListener('click', async () => {
-    try{ await navigator.clipboard.writeText(out.textContent); copy.textContent = '복사됨'; setTimeout(() => copy.textContent = '해시 복사', 1500); }
-    catch(e){ warn.textContent = '복사가 안 되면 위 값을 직접 드래그해서 복사해 주세요.'; }
-  });
+  function wireCopy(btn, src, label){ btn.addEventListener('click', async () => {
+    try{ await navigator.clipboard.writeText(src.textContent); btn.textContent = '복사됨'; setTimeout(() => btn.textContent = label, 1500); }
+    catch(e){ warn.textContent = '복사가 안 되면 값을 직접 드래그해서 복사해 주세요.'; }
+  }); }
+  wireCopy(copy, out, '해시 복사'); wireCopy(copySql, sql, 'SQL 복사');
 })();
 </script>
 </body>

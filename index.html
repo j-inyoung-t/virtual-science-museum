@@ -52,6 +52,8 @@
   #enter .lede{margin-top:14px;font-size:14px;color:#b7c8d5;max-width:460px;line-height:1.65;}
   #enter .tagline{margin-top:12px;font-family:var(--label);font-size:13px;letter-spacing:.03em;color:#a8c6d8;line-height:1.7;max-width:480px;}
   #enter .tagline b{color:var(--teal);font-weight:700;}
+  /* 한글이 낱말 중간에서 끊기지 않고, 줄 길이가 고르게 나뉘도록 */
+  #enter .tagline, #enter .lede{word-break:keep-all;text-wrap:balance;}
   .zones{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:26px;max-width:520px;}
   .zone-chip{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
     border-radius:100px;padding:8px 15px 8px 11px;}
@@ -64,6 +66,7 @@
   #enter button.go:active{transform:translateY(0);}
   #enter button.go:focus-visible{outline:3px solid #fff;outline-offset:3px;}
   #enter .sub{margin-top:20px;font-family:var(--mono);font-size:11px;color:#8fa6b6;letter-spacing:.02em;line-height:1.7;}
+  #enter .ver{margin-top:10px;font-family:var(--mono);font-size:10.5px;color:#6f8798;letter-spacing:.04em;}
 
   /* 모바일 조이스틱 */
   #stick{position:fixed;left:26px;bottom:26px;width:120px;height:120px;z-index:6;border-radius:50%;
@@ -146,6 +149,19 @@
   body.room2 #enter .kicker{color:#ffe08a;}
   body.room2 #enter .lede{color:#ffe4ee;}
   body.room2 #enter .sub{color:#ffd7e4;}
+  body.room2 #enter .ver{color:#ffe4ee;opacity:.85;}
+  /* 점검 중 안내 화면 (첫 화면 위, 선생님 로그인 창 아래) */
+  #maint{position:fixed;inset:0;z-index:15;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;
+    background:radial-gradient(ellipse at 50% 30%,#16324a 0%,#0c1a2b 70%);}
+  #maint.open{display:flex;}
+  #maint .kicker{font-family:var(--label);font-size:11px;letter-spacing:.28em;color:var(--teal);font-weight:700;margin-bottom:16px;}
+  #maint h1{font-family:var(--display);font-weight:700;font-size:clamp(34px,8.5vw,60px);color:#fff;line-height:1.05;}
+  #maint .msg{margin-top:16px;font-size:15px;color:#b7c8d5;max-width:460px;line-height:1.7;word-break:keep-all;text-wrap:balance;white-space:pre-line;}
+  #maint button{margin-top:34px;cursor:pointer;border:none;background:none;font-family:var(--label);font-size:12px;color:#6f8798;text-decoration:underline;text-underline-offset:3px;padding:8px 12px;}
+  #maint button:hover{color:#b7c8d5;}
+  #maintBadge{position:fixed;top:92px;left:50%;transform:translateX(-50%);z-index:9;display:none;pointer-events:none;white-space:nowrap;
+    font-family:var(--label);font-size:12px;font-weight:700;color:#3b2a00;background:#ffd166;border-radius:999px;padding:6px 14px;box-shadow:0 6px 18px rgba(0,0,0,.25);}
+  #maintBadge.open{display:block;}
   body.room2 #stick{background:rgba(255,143,171,.15);border-color:rgba(255,143,171,.55);}
   body.room2 #stick .thumb{background:rgba(255,143,171,.9);}
   .hidden{display:none !important;}
@@ -172,6 +188,7 @@
       <div class="sep"></div>
       <button data-act="clear" class="danger">전체 비우기</button>
       <div class="sep"></div>
+      <button data-act="maint" id="maintBtn" class="hidden">점검 중 표시 켜기</button>
       <button data-act="logout">선생님 모드 종료</button>
       <div style="font-size:11px;color:#8a97a3;padding:6px 12px;line-height:1.5;" id="storeInfo"></div>
     </div>
@@ -257,6 +274,14 @@
     </div>
   </div>
 
+  <div id="maint" role="alert">
+    <div class="kicker">AIV&amp;JYP SCIENCE MUSEUM</div>
+    <h1>과학관 업데이트 중</h1>
+    <p class="msg" id="maintMsg"></p>
+    <button id="maintTeacher">선생님 로그인</button>
+  </div>
+  <div id="maintBadge">점검 중 표시가 켜져 있어요 · 방문자에게는 안내 화면이 보여요</div>
+
   <div id="enter">
     <div class="kicker">AIV&amp;JYP SCIENCE MUSEUM</div>
     <h1>AIV&amp;JYP 가상 과학관</h1>
@@ -268,6 +293,7 @@
       <button class="go g2" id="go2">전시관 2<span>수업 자료 전시</span></button>
     </div>
     <div class="sub" id="enterSub"></div>
+    <div class="ver" id="appVer"></div>
   </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -286,6 +312,10 @@
      ══════════════════════════════════════════════════════════════ */
   const SUPABASE_URL      = "https://rsihpqzjhzmgfnbaizdk.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_9ON1rqTw8osdyutZ8Yyf4A_3Y8rZVx7";  // Supabase publishable key
+  // 버전 표시 — 수정해서 올릴 때마다 숫자와 날짜를 함께 바꿉니다. (첫 화면 아래에 표시)
+  const APP_VERSION = "v1.1";
+  const APP_UPDATED = "2026.12.11";
+
   // 선생님 비밀번호는 그대로 적지 않고, 해시(알아볼 수 없게 변환한 값)만 둡니다.
   // 바꾸는 방법: tools/make-hash.html 을 열어 새 비밀번호의 해시를 만든 뒤 아래 값을 교체하세요.
   const TEACHER_PW_SALT   = "aivjyp-museum:";
@@ -341,7 +371,7 @@
   function hashPw(str){ let h=5381; for(let i=0;i<str.length;i++){ h=((h<<5)+h+str.charCodeAt(i))>>>0; } return 'h'+h.toString(36); }
 
   const Store = {
-    mode:'memory', data:{}, LKEY:'aivjyp_museum_v1'+(SLOT_OFFSET?'_h2':''), sb:null,
+    mode:'memory', data:{}, loadFailed:false, LKEY:'aivjyp_museum_v1'+(SLOT_OFFSET?'_h2':''), sb:null,
     async init(){
       if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase && window.supabase.createClient){
         try{ this.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); this.mode='supabase'; }
@@ -359,7 +389,8 @@
     async _load(){
       const out={};
       if(this.mode==='supabase'){
-        try{ const {data,error}=await this.sb.from('exhibits').select('*'); if(!error&&data) data.forEach(r=>{ const e=rowToEx(r); if(e.slot>=1&&e.slot<=TOTAL_SLOTS) out[e.slot]=e; }); }catch(e){}
+        try{ const {data,error}=await this.sb.from('exhibits').select('*'); if(error||!data) this.loadFailed=true;
+          else data.forEach(r=>{ const e=rowToEx(r); if(e.slot>=1&&e.slot<=TOTAL_SLOTS) out[e.slot]=e; }); }catch(e){ this.loadFailed=true; }
       } else if(this.mode==='cloud'){
         for(let i=1;i<=TOTAL_SLOTS;i++){ try{ const r=await window.storage.get(this._key(i),true); if(r&&r.value) out[i]=JSON.parse(r.value); }catch(e){} }
       } else if(this.mode==='local'){
@@ -379,23 +410,32 @@
           }).subscribe();
       }catch(e){}
     },
-    async save(ex){
+    // 저장 결과를 true/false 로 돌려줍니다. 실패하면 화면의 전시물을 저장 전 상태로 되돌립니다.
+    async save(ex, quiet){
+      const prev=this.data[ex.slot]; let ok=true, msg='저장에 실패했어요. 잠시 후 다시 시도해 주세요.';
       this.data[ex.slot]=ex;
-      if(this.mode==='supabase'){ try{ await this.sb.from('exhibits').upsert(exToRow(ex),{onConflict:'slot'}); }catch(e){ alert('저장에 실패했어요. 잠시 후 다시 시도해 주세요.'); } }
-      else if(this.mode==='cloud'){ try{ await window.storage.set(this._key(ex.slot), JSON.stringify(ex), true); }catch(e){} }
-      else if(this.mode==='local'){ try{ localStorage.setItem(this.LKEY, JSON.stringify(this.data)); }catch(e){ alert('저장 공간이 부족해요. 이미지 크기를 줄여 보세요.'); } }
+      if(this.mode==='supabase'){ try{ const {error}=await this.sb.from('exhibits').upsert(exToRow(ex),{onConflict:'slot'}); if(error) ok=false; }catch(e){ ok=false; } }
+      else if(this.mode==='cloud'){ try{ await window.storage.set(this._key(ex.slot), JSON.stringify(ex), true); }catch(e){ ok=false; } }
+      else if(this.mode==='local'){ try{ localStorage.setItem(this.LKEY, JSON.stringify(this.data)); }catch(e){ ok=false; msg='저장 공간이 부족해요. 이미지 크기를 줄여 보세요.'; } }
+      if(!ok){ if(prev) this.data[ex.slot]=prev; else delete this.data[ex.slot]; if(!quiet) alert(msg); }
+      return ok;
     },
     async remove(slot){
+      const prev=this.data[slot]; let ok=true;
       delete this.data[slot];
-      if(this.mode==='supabase'){ try{ await this.sb.from('exhibits').delete().eq('slot',slot+SLOT_OFFSET); }catch(e){} }
-      else if(this.mode==='cloud'){ try{ await window.storage.delete(this._key(slot),true); }catch(e){} }
-      else if(this.mode==='local'){ try{ localStorage.setItem(this.LKEY, JSON.stringify(this.data)); }catch(e){} }
+      if(this.mode==='supabase'){ try{ const {error}=await this.sb.from('exhibits').delete().eq('slot',slot+SLOT_OFFSET); if(error) ok=false; }catch(e){ ok=false; } }
+      else if(this.mode==='cloud'){ try{ await window.storage.delete(this._key(slot),true); }catch(e){ ok=false; } }
+      else if(this.mode==='local'){ try{ localStorage.setItem(this.LKEY, JSON.stringify(this.data)); }catch(e){ ok=false; } }
+      if(!ok && prev) this.data[slot]=prev;
+      return ok;
     },
     async clearAll(){
-      const nums=Object.keys(this.data); this.data={};
-      if(this.mode==='supabase'){ try{ await this.sb.from('exhibits').delete().gte('slot',1+SLOT_OFFSET).lte('slot',TOTAL_SLOTS+SLOT_OFFSET); }catch(e){} }
-      else if(this.mode==='cloud'){ for(const n of nums){ try{ await window.storage.delete(this._key(n),true);}catch(e){} } }
-      else if(this.mode==='local'){ try{ localStorage.removeItem(this.LKEY);}catch(e){} }
+      const prev=this.data, nums=Object.keys(this.data); let ok=true; this.data={};
+      if(this.mode==='supabase'){ try{ const {error}=await this.sb.from('exhibits').delete().gte('slot',1+SLOT_OFFSET).lte('slot',TOTAL_SLOTS+SLOT_OFFSET); if(error) ok=false; }catch(e){ ok=false; } }
+      else if(this.mode==='cloud'){ for(const n of nums){ try{ await window.storage.delete(this._key(n),true);}catch(e){ ok=false; } } }
+      else if(this.mode==='local'){ try{ localStorage.removeItem(this.LKEY);}catch(e){ ok=false; } }
+      if(!ok && this.mode==='supabase') this.data=prev;
+      return ok;
     }
   };
 
@@ -898,7 +938,8 @@
       if(!title){ alert('제목을 입력해 주세요.'); return; }
       const pwRaw=document.getElementById('ePw').value.trim(); const prevEx=Store.data[curSlot];
       let pw=prevEx?(prevEx.pw||null):null; if(pwRaw) pw=hashPw(pwRaw);
-      const ex={slot:curSlot,title,author,desc,image:pendingImage||null,pw,ts:Date.now()}; await Store.save(ex); refreshSlot(curSlot); closeModal(); }
+      const ex={slot:curSlot,title,author,desc,image:pendingImage||null,pw,ts:Date.now()};
+      const ok=await Store.save(ex); refreshSlot(curSlot); if(ok) closeModal(); }   // 실패하면 입력한 내용이 사라지지 않게 창을 그대로 둡니다
   });
 
   // ── 삭제 (선생님 확인 또는 학생 비밀번호) — 기본 팝업 대신 페이지 내 모달 ──
@@ -913,12 +954,31 @@
   async function doDelete(){ const dex=Store.data[curSlot];
     if(!teacherMode){ if(!dex || !dex.pw) return;
       if(hashPw(dPass.value.trim())!==dex.pw){ delNote.textContent='비밀번호가 올바르지 않아요. 다시 입력해 주세요.'; dPass.value=''; dPass.focus(); return; } }
-    await Store.remove(curSlot); refreshSlot(curSlot); deleteModal.classList.remove('open'); closeModal();
+    const ok=await Store.remove(curSlot); refreshSlot(curSlot);
+    if(!ok){ delNote.textContent='삭제에 실패했어요. 잠시 후 다시 시도해 주세요.'; return; }
+    deleteModal.classList.remove('open'); closeModal();
   }
   deleteModal.addEventListener('click',e=>{ const act=e.target.getAttribute('data-act'); if(!act) return;
     if(act==='d-cancel') deleteModal.classList.remove('open');
     else if(act==='d-ok') doDelete(); });
   dPass.addEventListener('keydown',e=>{ if(e.key==='Enter') doDelete(); });
+
+  // ── 조회수 · 점검 중 표시 ───────────────────────
+  // Supabase에 supabase/setup.sql 을 실행했을 때만 동작합니다. 실행하지 않았다면 조용히 건너뜁니다.
+  const MAINT_DEFAULT_MSG='더 좋은 전시를 준비하고 있어요. 잠시 후 다시 방문해 주세요.';
+  const maintEl=document.getElementById('maint'), maintBtn=document.getElementById('maintBtn'), maintBadge=document.getElementById('maintBadge');
+  let siteState=null, teacherPw=null;
+  function renderState(){ const st=siteState, on=!!(st&&st.maintenance);
+    const visits=(st && typeof st.visits==='number') ? ' · 누적 방문 '+st.visits.toLocaleString('ko-KR')+'회' : '';
+    document.getElementById('appVer').textContent = APP_VERSION+' · '+APP_UPDATED+' 업데이트'+visits;
+    document.getElementById('maintMsg').textContent = (st&&st.message) || MAINT_DEFAULT_MSG;
+    maintEl.classList.toggle('open', on && !teacherMode);      // 선생님은 안내 화면을 건너뜁니다
+    maintBadge.classList.toggle('open', on && teacherMode);
+    maintBtn.classList.toggle('hidden', !st);
+    maintBtn.textContent = on ? '점검 중 표시 끄기' : '점검 중 표시 켜기'; }
+  async function fetchState(count){ if(Store.mode!=='supabase' || !Store.sb || typeof Store.sb.rpc!=='function') return;
+    try{ const {data,error}=await Store.sb.rpc('museum_status',{p_count:!!count}); if(!error && data && typeof data==='object'){ siteState=data; renderState(); } }catch(e){} }
+  document.getElementById('maintTeacher').addEventListener('click',()=>openTeacherGate());
 
   // ── 선생님 모드 게이트 ───────────────────────
   const teacherModal=document.getElementById('teacherModal'), tPass=document.getElementById('tPass');
@@ -928,7 +988,7 @@
   async function sha256Hex(str){ const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
     return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
   async function tryTeacher(){ let ok=false; try{ ok=(await sha256Hex(TEACHER_PW_SALT+tPass.value))===TEACHER_PW_HASH; }catch(e){ ok=false; }
-    if(ok){ teacherMode=true; toolsBtn.classList.add('on'); teacherModal.classList.remove('open'); modalOpen=false; toolsMenu.classList.add('open'); }
+    if(ok){ teacherMode=true; teacherPw=tPass.value; renderState(); toolsBtn.classList.add('on'); teacherModal.classList.remove('open'); modalOpen=false; toolsMenu.classList.add('open'); }
     else { alert('비밀번호가 올바르지 않아요.'); tPass.value=''; tPass.focus(); } }
   teacherModal.addEventListener('click',e=>{ const act=e.target.getAttribute('data-act'); if(!act) return;
     if(act==='t-cancel'){ teacherModal.classList.remove('open'); modalOpen=false; } else if(act==='t-ok') tryTeacher(); });
@@ -939,8 +999,14 @@
   toolsMenu.addEventListener('click',async(e)=>{ const act=e.target.getAttribute('data-act'); if(!act) return; toolsMenu.classList.remove('open');
     if(act==='export'){ if(!Object.keys(Store.data).length){ alert('내보낼 전시물이 없어요.'); return; } exportText.value=JSON.stringify(Store.data,null,2); exportModal.classList.add('open'); modalOpen=true; }
     else if(act==='import') importFile.click();
-    else if(act==='clear'){ if(confirm('전체 전시물을 삭제할까요? 되돌릴 수 없어요.')){ await Store.clearAll(); for(let i=1;i<=TOTAL_SLOTS;i++) refreshSlot(i); } }
-    else if(act==='logout'){ teacherMode=false; toolsBtn.classList.remove('on'); }
+    else if(act==='clear'){ if(confirm('전체 전시물을 삭제할까요? 되돌릴 수 없어요.')){ const ok=await Store.clearAll(); for(let i=1;i<=TOTAL_SLOTS;i++) refreshSlot(i); if(!ok) alert('전체 비우기에 실패했어요. 잠시 후 다시 시도해 주세요.'); } }
+    else if(act==='logout'){ teacherMode=false; teacherPw=null; toolsBtn.classList.remove('on'); renderState(); }
+    else if(act==='maint'){ const on=!(siteState&&siteState.maintenance); let msg='';
+      if(on){ msg=prompt('방문자에게 보여 줄 안내 문구를 적어 주세요.', MAINT_DEFAULT_MSG); if(msg===null) return; }
+      let res=null; try{ const {data,error}=await Store.sb.rpc('museum_set_maintenance',{p_pw:teacherPw||'',p_on:on,p_msg:msg}); if(!error) res=data; }catch(err){}
+      if(!res || typeof res!=='object'){ alert('점검 중 표시를 바꾸지 못했어요. Supabase에 저장된 선생님 비밀번호가 같은지 확인해 주세요.'); return; }
+      siteState=res; renderState();
+      alert(on ? '점검 중 표시를 켰어요. 방문자에게는 안내 화면이 보여요.' : '점검 중 표시를 껐어요.'); }
   });
   exportModal.addEventListener('click',e=>{ const act=e.target.getAttribute('data-act'); if(!act) return;
     if(act==='x-close'){ exportModal.classList.remove('open'); modalOpen=false; }
@@ -952,7 +1018,8 @@
     else if(act==='x-file'){ try{ const blob=new Blob([exportText.value],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='AIVJYP_'+THEME.file+'_'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }catch(err){ alert('이 환경에선 파일 저장이 제한돼요. 위 내용을 복사해서 저장해 주세요.'); } }
   });
   importFile.addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader();
-    r.onload=async()=>{ try{ const obj=JSON.parse(r.result); for(const k of Object.keys(obj)){ const ex=obj[k]; ex.slot=parseInt(k,10); if(ex.slot>=1&&ex.slot<=TOTAL_SLOTS) await Store.save(ex); } for(let i=1;i<=TOTAL_SLOTS;i++) refreshSlot(i); alert('전시물을 불러왔어요.'); }catch(err){ alert('불러오기에 실패했어요. JSON 파일을 확인해 주세요.'); } importFile.value=''; };
+    r.onload=async()=>{ try{ const obj=JSON.parse(r.result); let failed=0; for(const k of Object.keys(obj)){ const ex=obj[k]; ex.slot=parseInt(k,10); if(ex.slot>=1&&ex.slot<=TOTAL_SLOTS){ if(!(await Store.save(ex,true))) failed++; } } for(let i=1;i<=TOTAL_SLOTS;i++) refreshSlot(i);
+      alert(failed ? ('전시물 '+failed+'개를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.') : '전시물을 불러왔어요.'); }catch(err){ alert('불러오기에 실패했어요. JSON 파일을 확인해 주세요.'); } importFile.value=''; };
     r.readAsText(f);
   });
 
@@ -962,6 +1029,7 @@
   ZONES.forEach(zn=>{ const el=document.createElement('div'); el.className='zone-chip';
     el.innerHTML=`<span class="dot" style="background:${zn.css};color:${zn.css}"></span><span class="zk">${zn.ko}</span>`; zc.appendChild(el); });
   document.getElementById('enterSub').textContent = isTouch ? '왼쪽 조이스틱 이동 · 오른쪽 드래그 시선 · 슬롯 탭하여 게시' : '드래그로 둘러보기 · WASD 이동 · 전시물 클릭';
+  renderState();
   hintEl.textContent = isTouch ? '왼쪽 조이스틱 · 오른쪽 드래그 · 슬롯 탭' : '드래그 시선 · WASD 이동 · 클릭하여 전시';
   function goRoom(r){ if(r===ROOM){ started=true; enterEl.style.display='none'; return; }
     try{ location.hash=(r===2?'hall2':'hall1')+'-go'; }catch(e){}
@@ -982,7 +1050,13 @@
     buildStaticText();
     for(let i=1;i<=TOTAL_SLOTS;i++) refreshSlot(i);
     const info={supabase:'Supabase 공유 저장소 · 모두가 함께 봐요',cloud:'공유 저장소 · 다른 사람도 볼 수 있어요', local:'이 브라우저에 저장돼요', memory:'임시 저장 (새로고침 시 초기화)'};
-    document.getElementById('storeInfo').textContent='저장: '+(info[mode]||mode); });
+    document.getElementById('storeInfo').textContent='저장: '+(info[mode]||mode);
+    if(Store.loadFailed) alert('전시물을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.');
+    // 방문 수는 같은 탭에서 한 번만 올립니다 (전시관을 오가거나 새로고침해도 다시 세지 않음)
+    let counted=false; try{ counted=sessionStorage.getItem('aivjyp_counted')==='1'; }catch(e){}
+    fetchState(!counted).then(()=>{ if(siteState){ try{ sessionStorage.setItem('aivjyp_counted','1'); }catch(e){} } });
+    setInterval(()=>fetchState(false), 60000);   // 1분마다 점검 중 여부를 다시 확인
+  });
 
 })();
 </script>

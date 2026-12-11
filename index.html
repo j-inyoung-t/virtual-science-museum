@@ -150,6 +150,18 @@
   body.room2 #enter .lede{color:#ffe4ee;}
   body.room2 #enter .sub{color:#ffd7e4;}
   body.room2 #enter .ver{color:#ffe4ee;opacity:.85;}
+  /* 점검 중 안내 화면 (첫 화면 위, 선생님 로그인 창 아래) */
+  #maint{position:fixed;inset:0;z-index:15;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;
+    background:radial-gradient(ellipse at 50% 30%,#16324a 0%,#0c1a2b 70%);}
+  #maint.open{display:flex;}
+  #maint .kicker{font-family:var(--label);font-size:11px;letter-spacing:.28em;color:var(--teal);font-weight:700;margin-bottom:16px;}
+  #maint h1{font-family:var(--display);font-weight:700;font-size:clamp(34px,8.5vw,60px);color:#fff;line-height:1.05;}
+  #maint .msg{margin-top:16px;font-size:15px;color:#b7c8d5;max-width:460px;line-height:1.7;word-break:keep-all;text-wrap:balance;white-space:pre-line;}
+  #maint button{margin-top:34px;cursor:pointer;border:none;background:none;font-family:var(--label);font-size:12px;color:#6f8798;text-decoration:underline;text-underline-offset:3px;padding:8px 12px;}
+  #maint button:hover{color:#b7c8d5;}
+  #maintBadge{position:fixed;top:92px;left:50%;transform:translateX(-50%);z-index:9;display:none;pointer-events:none;white-space:nowrap;
+    font-family:var(--label);font-size:12px;font-weight:700;color:#3b2a00;background:#ffd166;border-radius:999px;padding:6px 14px;box-shadow:0 6px 18px rgba(0,0,0,.25);}
+  #maintBadge.open{display:block;}
   body.room2 #stick{background:rgba(255,143,171,.15);border-color:rgba(255,143,171,.55);}
   body.room2 #stick .thumb{background:rgba(255,143,171,.9);}
   .hidden{display:none !important;}
@@ -176,6 +188,7 @@
       <div class="sep"></div>
       <button data-act="clear" class="danger">전체 비우기</button>
       <div class="sep"></div>
+      <button data-act="maint" id="maintBtn" class="hidden">점검 중 표시 켜기</button>
       <button data-act="logout">선생님 모드 종료</button>
       <div style="font-size:11px;color:#8a97a3;padding:6px 12px;line-height:1.5;" id="storeInfo"></div>
     </div>
@@ -260,6 +273,14 @@
       </div>
     </div>
   </div>
+
+  <div id="maint" role="alert">
+    <div class="kicker">AIV&amp;JYP SCIENCE MUSEUM</div>
+    <h1>과학관 업데이트 중</h1>
+    <p class="msg" id="maintMsg"></p>
+    <button id="maintTeacher">선생님 로그인</button>
+  </div>
+  <div id="maintBadge">점검 중 표시가 켜져 있어요 · 방문자에게는 안내 화면이 보여요</div>
 
   <div id="enter">
     <div class="kicker">AIV&amp;JYP SCIENCE MUSEUM</div>
@@ -942,6 +963,23 @@
     else if(act==='d-ok') doDelete(); });
   dPass.addEventListener('keydown',e=>{ if(e.key==='Enter') doDelete(); });
 
+  // ── 조회수 · 점검 중 표시 ───────────────────────
+  // Supabase에 supabase/setup.sql 을 실행했을 때만 동작합니다. 실행하지 않았다면 조용히 건너뜁니다.
+  const MAINT_DEFAULT_MSG='더 좋은 전시를 준비하고 있어요. 잠시 후 다시 방문해 주세요.';
+  const maintEl=document.getElementById('maint'), maintBtn=document.getElementById('maintBtn'), maintBadge=document.getElementById('maintBadge');
+  let siteState=null, teacherPw=null;
+  function renderState(){ const st=siteState, on=!!(st&&st.maintenance);
+    const visits=(st && typeof st.visits==='number') ? ' · 누적 방문 '+st.visits.toLocaleString('ko-KR')+'회' : '';
+    document.getElementById('appVer').textContent = APP_VERSION+' · '+APP_UPDATED+' 업데이트'+visits;
+    document.getElementById('maintMsg').textContent = (st&&st.message) || MAINT_DEFAULT_MSG;
+    maintEl.classList.toggle('open', on && !teacherMode);      // 선생님은 안내 화면을 건너뜁니다
+    maintBadge.classList.toggle('open', on && teacherMode);
+    maintBtn.classList.toggle('hidden', !st);
+    maintBtn.textContent = on ? '점검 중 표시 끄기' : '점검 중 표시 켜기'; }
+  async function fetchState(count){ if(Store.mode!=='supabase' || !Store.sb || typeof Store.sb.rpc!=='function') return;
+    try{ const {data,error}=await Store.sb.rpc('museum_status',{p_count:!!count}); if(!error && data && typeof data==='object'){ siteState=data; renderState(); } }catch(e){} }
+  document.getElementById('maintTeacher').addEventListener('click',()=>openTeacherGate());
+
   // ── 선생님 모드 게이트 ───────────────────────
   const teacherModal=document.getElementById('teacherModal'), tPass=document.getElementById('tPass');
   const toolsBtn=document.getElementById('toolsBtn'), toolsMenu=document.getElementById('toolsMenu'), importFile=document.getElementById('importFile');
@@ -950,7 +988,7 @@
   async function sha256Hex(str){ const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
     return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
   async function tryTeacher(){ let ok=false; try{ ok=(await sha256Hex(TEACHER_PW_SALT+tPass.value))===TEACHER_PW_HASH; }catch(e){ ok=false; }
-    if(ok){ teacherMode=true; toolsBtn.classList.add('on'); teacherModal.classList.remove('open'); modalOpen=false; toolsMenu.classList.add('open'); }
+    if(ok){ teacherMode=true; teacherPw=tPass.value; renderState(); toolsBtn.classList.add('on'); teacherModal.classList.remove('open'); modalOpen=false; toolsMenu.classList.add('open'); }
     else { alert('비밀번호가 올바르지 않아요.'); tPass.value=''; tPass.focus(); } }
   teacherModal.addEventListener('click',e=>{ const act=e.target.getAttribute('data-act'); if(!act) return;
     if(act==='t-cancel'){ teacherModal.classList.remove('open'); modalOpen=false; } else if(act==='t-ok') tryTeacher(); });
@@ -962,7 +1000,13 @@
     if(act==='export'){ if(!Object.keys(Store.data).length){ alert('내보낼 전시물이 없어요.'); return; } exportText.value=JSON.stringify(Store.data,null,2); exportModal.classList.add('open'); modalOpen=true; }
     else if(act==='import') importFile.click();
     else if(act==='clear'){ if(confirm('전체 전시물을 삭제할까요? 되돌릴 수 없어요.')){ const ok=await Store.clearAll(); for(let i=1;i<=TOTAL_SLOTS;i++) refreshSlot(i); if(!ok) alert('전체 비우기에 실패했어요. 잠시 후 다시 시도해 주세요.'); } }
-    else if(act==='logout'){ teacherMode=false; toolsBtn.classList.remove('on'); }
+    else if(act==='logout'){ teacherMode=false; teacherPw=null; toolsBtn.classList.remove('on'); renderState(); }
+    else if(act==='maint'){ const on=!(siteState&&siteState.maintenance); let msg='';
+      if(on){ msg=prompt('방문자에게 보여 줄 안내 문구를 적어 주세요.', MAINT_DEFAULT_MSG); if(msg===null) return; }
+      let res=null; try{ const {data,error}=await Store.sb.rpc('museum_set_maintenance',{p_pw:teacherPw||'',p_on:on,p_msg:msg}); if(!error) res=data; }catch(err){}
+      if(!res || typeof res!=='object'){ alert('점검 중 표시를 바꾸지 못했어요. Supabase에 저장된 선생님 비밀번호가 같은지 확인해 주세요.'); return; }
+      siteState=res; renderState();
+      alert(on ? '점검 중 표시를 켰어요. 방문자에게는 안내 화면이 보여요.' : '점검 중 표시를 껐어요.'); }
   });
   exportModal.addEventListener('click',e=>{ const act=e.target.getAttribute('data-act'); if(!act) return;
     if(act==='x-close'){ exportModal.classList.remove('open'); modalOpen=false; }
@@ -985,7 +1029,7 @@
   ZONES.forEach(zn=>{ const el=document.createElement('div'); el.className='zone-chip';
     el.innerHTML=`<span class="dot" style="background:${zn.css};color:${zn.css}"></span><span class="zk">${zn.ko}</span>`; zc.appendChild(el); });
   document.getElementById('enterSub').textContent = isTouch ? '왼쪽 조이스틱 이동 · 오른쪽 드래그 시선 · 슬롯 탭하여 게시' : '드래그로 둘러보기 · WASD 이동 · 전시물 클릭';
-  document.getElementById('appVer').textContent = APP_VERSION+' · '+APP_UPDATED+' 업데이트';
+  renderState();
   hintEl.textContent = isTouch ? '왼쪽 조이스틱 · 오른쪽 드래그 · 슬롯 탭' : '드래그 시선 · WASD 이동 · 클릭하여 전시';
   function goRoom(r){ if(r===ROOM){ started=true; enterEl.style.display='none'; return; }
     try{ location.hash=(r===2?'hall2':'hall1')+'-go'; }catch(e){}
@@ -1007,7 +1051,12 @@
     for(let i=1;i<=TOTAL_SLOTS;i++) refreshSlot(i);
     const info={supabase:'Supabase 공유 저장소 · 모두가 함께 봐요',cloud:'공유 저장소 · 다른 사람도 볼 수 있어요', local:'이 브라우저에 저장돼요', memory:'임시 저장 (새로고침 시 초기화)'};
     document.getElementById('storeInfo').textContent='저장: '+(info[mode]||mode);
-    if(Store.loadFailed) alert('전시물을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'); });
+    if(Store.loadFailed) alert('전시물을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.');
+    // 방문 수는 같은 탭에서 한 번만 올립니다 (전시관을 오가거나 새로고침해도 다시 세지 않음)
+    let counted=false; try{ counted=sessionStorage.getItem('aivjyp_counted')==='1'; }catch(e){}
+    fetchState(!counted).then(()=>{ if(siteState){ try{ sessionStorage.setItem('aivjyp_counted','1'); }catch(e){} } });
+    setInterval(()=>fetchState(false), 60000);   // 1분마다 점검 중 여부를 다시 확인
+  });
 
 })();
 </script>
